@@ -1,9 +1,16 @@
 import express from "express"
-import { setupUsername, setupPin } from "../controllers/auth.controllers";
+import { setupUsername, setupPin, getUser, deleteUser, checkingPin, updateUsername } from "../controllers/auth.controllers";
 import asyncHandler from "express-async-handler"
+import { checkUser } from "../middlewares/auth.middlewares"
 
 const router = express.Router();
-router.post("/set-username", asyncHandler(setupUsername))
-router.post("/set-pin", asyncHandler(setupPin))
+router.post("/user/set-username", asyncHandler(setupUsername))
+router.put("/user/:oldUsername", asyncHandler(updateUsername))
+router.put("/:user/set-pin", checkUser, asyncHandler(setupPin))
+
+router.get("/get-user/:username", asyncHandler(getUser))
+router.delete("/delete-users", asyncHandler(deleteUser))
+
+router.get("/check-pin", checkingPin)
 
 export default router;

@@ -1,6 +1,6 @@
 import mongoose, { model, Schema } from "mongoose";
 
-const LinksSchema = new Schema({
+export const LinksSchema = new Schema({
     title: { type: String, required: [true, "must provide a title"] },
     linkType: { type: String, required: [true, "type is required"] },
     amountType: { type: String, required: true },

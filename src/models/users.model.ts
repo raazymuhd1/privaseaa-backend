@@ -1,25 +1,60 @@
-import mongoose, { model } from "mongoose"
-import { ActivityTracker } from "./activityTracker.model"
-import { Links } from "./links.model"
+import mongoose, { model, Document } from "mongoose"
+import { ActivitySchema } from "./activityTracker.model"
+import { LinksSchema } from "./links.model"
+import bcrypt from "bcryptjs"
 
-const UserSchema = new mongoose.Schema({
-    username: { type: String, required: [true, "please provide your username"], index: true, maxLength: 100, default: "username" }, // this field will be the index
+interface IUser extends Document {
+  username: string;
+  pin: string;
+  walletAddress: string;
+  links: typeof LinksSchema[];
+  activityTrackers: typeof ActivitySchema[];
+  comparePin(actualPin: string): boolean;
+}
+
+
+export const UserSchema = new mongoose.Schema<IUser>({
+    username: { type: String, required: [true, "please provide your username"], index: true, maxLength: 100, unique: true }, // this field will be the index
     pin: { 
         type: String, 
         required: [true, "PIN is required"], 
-        minLength: 4, 
-        maxLength: 4, 
-        match: /^[0-9]{,4}/ 
     },
     walletAddress: { type: String, required: [true, "you must be connect it your wallet"] },
-    links: { type: [Links] },
-    activityTrackers: { type: [ActivityTracker] }
+    links: { type: [LinksSchema]} ,
+    activityTrackers: [ActivitySchema]
 }, {
     timestamps: true,
-    autoIndex: false
 })
 
-// setting a username as an index
-UserSchema.index({ username: 1 })
+// UserSchema.method("comparePin", function(actualPin: string) {
+//     console.log(`comparing pin`)
+//     return bcrypt.compareSync(actualPin, this.pin);
+// })
 
-export const Users = model("User", UserSchema)
+UserSchema.methods.comparePin = function(actualPin: string) {
+    console.log(`comparing pin`)
+    return bcrypt.compareSync(actualPin, this.pin);
+}
+
+// any hook should be defined before the model definition
+UserSchema.pre("save", async function (next) {
+  if (!this.isModified("pin")) return next();
+
+  try {
+    // validate raw input pin before hashing
+    if (!/^[0-9]{4}$/.test(this.pin)) {
+      return next(new Error("PIN must be exactly 4 digits"));
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    this.pin = await bcrypt.hash(this.pin, salt);
+    next();
+  } catch (err) {
+    next(err as Error);
+  }
+});
+
+
+export const Users = model("Users", UserSchema)
+
+

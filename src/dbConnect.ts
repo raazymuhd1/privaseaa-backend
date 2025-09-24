@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 export const dbConnect = async() => {
-     const connectionString = process.env.DB_URL
+     const connectionString = process.env.DATABASE_URL
      
      try {
         const conn = await mongoose.connect(connectionString as string)

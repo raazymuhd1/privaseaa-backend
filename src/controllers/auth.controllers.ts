@@ -1,26 +1,104 @@
 import { Response, Request, NextFunction } from "express"
 import { Users } from "../models/users.model"
+import { StatusCodes } from "http-status-codes";
 
-
+/**
+ * @dev setup a username
+ * @param req request
+ * @param res response
+ * @param next next execution
+ * @returns 
+ */
 const setupUsername = async(req: Request, res: Response, next: NextFunction) => {
-    const { username, walletAddress } = req.body;
-    checkingUsernameAvailability(username, res)
-
+    const { username, walletAddress, pin } = req.body;
+    const lookupUser = await Users.findOne({ username })
+    const isUsernameAvail = checkingUsernameAvailability(username, lookupUser?.username as string)
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
-    const newUser = new Users({ username, pin: "0 0 0 0", walletAddress })
-    res.status(200).json({ user: newUser, msg: "username created" })
+    if(isUsernameAvail) {
+        const newUser = new Users({ username, pin, walletAddress })
+        if(newUser) {
+            await newUser.save()
+            res.status(200).json({ user: newUser, msg: "username created" })
+        }
+    } else {
+        res.status(StatusCodes.BAD_REQUEST).json({ msg: "no username available, it has been taken" })
+    }
 }
+
 
 const setupPin = async(req: Request, res: Response) => {
+      const { pin } = req.body;
+      const { username } = req.params
+      const updatedUser = await Users.updateOne({ username }, {
+         $set: { pin }
+      })
 
-}
-
-
-async function checkingUsernameAvailability(username: string, res: Response) {
-      const matchUsername = await Users.findOne({ username });
-      if(matchUsername == undefined || matchUsername == null) {
-          return res.json({ msg: "Username has been taken" })
+      if(updatedUser.acknowledged) {
+         res.status(StatusCodes.OK).json({msg: "pin has been set"})
+         return;
       }
+
+      res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "setup pin failed" })
 }
 
-export { setupUsername, setupPin }
+// UPDATE
+const updateUsername = async(req: Request, res: Response) => {
+     const { newUsername } = req.body;
+     const { oldUsername } = req.params;
+     const lookupUser = await Users.findOne({ username: newUsername })
+     const isUsernameAvailable = checkingUsernameAvailability(newUsername as string, lookupUser?.username as string)
+
+     if(isUsernameAvailable) {
+         const updatedUser = await Users.updateOne({ username: oldUsername }, {
+            $set: { username: newUsername },
+         })
+    
+         if(updatedUser.acknowledged) {
+            res.status(StatusCodes.OK).json({ msg: "username has been updated" })
+            return;
+        }
+     }
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "something went wrong" })
+}
+
+
+const getUser = async(req: Request, res: Response, next: NextFunction) => {
+      const { username } = req.params;
+      const user = await Users.findOne({ username })
+      
+      if(user) {
+        res.status(StatusCodes.OK).json({ user })
+        return;
+      }
+
+      res.status(StatusCodes.NOT_FOUND).json({ msg: "no user found" })
+}
+
+async function checkingPin(req: Request, res: Response) {
+    const { username, pin } = req.query;
+    const user = await Users.findOne({ username })
+
+    if(user?.comparePin((String(pin)))) {
+        return res.status(200).json({ msg: "pin matches" })
+    }
+    return res.status(404).json({ msg: "pin didn't matches" })
+}
+
+const deleteUser = async(req: Request, res: Response) => {
+      const deletedUsers = await Users.deleteMany();
+
+      res.status(StatusCodes.OK).json({ msg: "all users deleted", deletedUsers})
+}
+
+
+// HELPER FUNCTIONS
+function checkingUsernameAvailability(lookupUsername: string, checkUsername: string) {
+       const matchUsername = lookupUsername == checkUsername
+       if(matchUsername) {
+           return false
+       }
+       return true;
+}
+
+
+export { setupUsername, setupPin, updateUsername, getUser, deleteUser, checkingPin }
