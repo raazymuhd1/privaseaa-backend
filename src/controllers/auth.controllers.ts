@@ -39,6 +39,7 @@ const setupPin = async(req: Request, res: Response) => {
       }
 
       res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "setup pin failed" })
+      return;
 }
 
 // UPDATE
