@@ -1,7 +1,7 @@
 import express, { Request, RequestHandler, Response } from "express"
 import { fileStorage } from "../app"
 import multer, { StorageEngine } from "multer"
-import { checkingFile } from "../middlewares/checkFile.middlewares"
+import { checkingFile } from "../middlewares/filehandling.middlewares"
 import { Req } from "../types"
 import { Users } from "../models/users.model";
 
@@ -16,7 +16,6 @@ const createLink = async(req: Req, res: Response): Promise<any> => {
     const { user } = req.params;
     const userFind = await Users.findOne({ username: user })
     req.userId = userFind?.id;
-
 
     console.log(`userFindId ${req.userId}-${req.file?.originalname}`)
     console.log(`userFindId ${req.userId}-${req.file?.mimetype}`)
