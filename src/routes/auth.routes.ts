@@ -1,10 +1,10 @@
 import express from "express"
 import { setupUsername, setupPin, getUser, deleteUser, checkingPin, updateUsername } from "../controllers/auth.controllers";
 import asyncHandler from "express-async-handler"
-import { checkUser } from "../middlewares/auth.middlewares"
+import { checkUser, checkingUsernameAvailability, rateLimitRedis } from "../middlewares/auth.middlewares"
 
 const router = express.Router();
-router.post("/user/set-username", asyncHandler(setupUsername))
+router.post("/user/set-username", rateLimitRedis, checkingUsernameAvailability, asyncHandler(setupUsername))
 router.put("/user/:oldUsername", asyncHandler(updateUsername))
 router.put("/:user/set-pin", checkUser, asyncHandler(setupPin))
 

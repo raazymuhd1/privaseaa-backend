@@ -1,9 +1,27 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
-import { Users } from "../models/users.model";
+import { GridFsStorage } from "multer-gridfs-storage";
 import { StatusCodes } from "http-status-codes";
-import { Req } from "../types";
 
+// bucket's name
 const PRIVASEA_FILES = "PRIVASEA_FILES"
+
+// file storage
+const gridStorage = () => {
+    return new GridFsStorage(
+    { 
+        url: process.env.DATABASE_URL as string,
+        file: (req, file) => {
+            const { username } = req.params;
+
+            console.log(`username ${username}`)
+            return {
+                filename: `${username}-${file?.originalName}`,
+                bucketName: PRIVASEA_FILES
+            }
+        }
+    })
+}
+
 
 const checkingFile = async(req: Request, res: Response, next: NextFunction) => {
     const file = req?.file ? req?.file : undefined;
@@ -18,14 +36,5 @@ const checkingFile = async(req: Request, res: Response, next: NextFunction) => {
     next();
 }
 
-const handleFileStorage = (req: Req, file: any) => {
-    const userId = req?.userId;
-    console.log(`user id ${userId}`)
 
-    return {
-        filename: `${userId}-${file.originalName}`,
-        bucketName: PRIVASEA_FILES 
-    } 
-}
-
-export { checkingFile, handleFileStorage }
+export { checkingFile, gridStorage }

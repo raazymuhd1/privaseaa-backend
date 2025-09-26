@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express"
 import { Users } from "../models/users.model"
 import { StatusCodes } from "http-status-codes";
+import { redisClient } from "../app";
 
 const checkUser = async(req: Request, res: Response, next: NextFunction) => {
     const { username } = req.params;
@@ -20,6 +21,50 @@ const checkUser = async(req: Request, res: Response, next: NextFunction) => {
 
 }
 
+const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
+     const client = Promise.resolve(redisClient);
+     const { username } = req.body;
+     const rateCount = client.then(cl => cl?.get(`${username}:rate-count`));
+
+    try {
+        rateCount.then(rate => {
+            if(Number(rate) > 15) {
+                res.status(StatusCodes.FORBIDDEN).json({ msg: "too many request, come back later" });
+                setTimeout(() => client.then(cl => cl?.set(`${username}:-rate-count`, 0)) ,15000)
+                return;
+            }
+
+            next()
+        })
+
+    } catch (error) {
+        console.log(`rate limiting error ${error}`)
+        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({msg: `rate limiting error ${error}`})
+        next(error)
+    }
+}
+
+const checkingUsernameAvailability = async(req: Request, res: Response, next: NextFunction) => {
+     const client = await redisClient;
+     const {username} = req.body;
+
+     try {
+        const cachedUser = client?.sRandMember(`user:${username}`).then(val => val)
+        if(cachedUser) {
+            res.status(StatusCodes.FORBIDDEN).json({ msg: "username has been taken, please try again" })
+            return;
+        }
+        return next();
+     } catch (error) {
+        console.log(`username checking error ${error}`)
+        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: `username checking error ${error}` })
+        next(error)
+     }
+}
+
+
 export { 
-    checkUser 
+    checkUser ,
+    checkingUsernameAvailability,
+    rateLimitRedis
 }

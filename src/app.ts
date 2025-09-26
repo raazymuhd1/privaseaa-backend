@@ -1,7 +1,6 @@
-import express, { ErrorRequestHandler, NextFunction, Response, Request } from "express"
+import express from "express"
 import dotenv from "dotenv"
 import cors from "cors";
-import { GridFsStorage } from "multer-gridfs-storage";
 import { Server } from "socket.io"
 import morgan from "morgan"
 // routes
@@ -9,11 +8,11 @@ import authRoutes from "./routes/auth.routes"
 import linkRoutes from "./routes/createLink.routes"
 // db
 import { dbConnect } from "./dbConnect"
-import { StatusCodes } from "http-status-codes";
 import { createServer } from "http";
 // middlewares
 import { globalErrorHandling } from "./middlewares/errorHandler.middlewares";
-import { handleFileStorage } from "./middlewares/filehandling.middlewares";
+import { redisConnection } from "./setup";
+import { gridStorage } from "./middlewares/filehandling.middlewares";
 
 dotenv.config()
 
@@ -21,13 +20,9 @@ const app = express()
 const PORT = process.env.PORT;
 const httpServer = createServer(app);
 
+export const fileStorage = gridStorage(); 
 export const io = new Server(httpServer)
-// file storage
-export const fileStorage = new GridFsStorage(
-    { 
-        url: process.env.DATABASE_URL as string,
-        file: handleFileStorage
-    })
+export const redisClient = redisConnection().then(client => client)
 
 app.use(cors())
 // need a json parser here
@@ -39,7 +34,6 @@ dbConnect()
 // ALL ROUTES
 app.use("/api", authRoutes)
 app.use("/api", linkRoutes)
-
 // custom error handler
 app.use(globalErrorHandling)
 

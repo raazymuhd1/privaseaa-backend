@@ -1,6 +1,7 @@
 import { Response, Request, NextFunction } from "express"
 import { Users } from "../models/users.model"
 import { StatusCodes } from "http-status-codes";
+import { redisClient } from "../app";
 
 /**
  * @dev setup a username
@@ -11,18 +12,23 @@ import { StatusCodes } from "http-status-codes";
  */
 const setupUsername = async(req: Request, res: Response, next: NextFunction) => {
     const { username, walletAddress, pin } = req.body;
-    const lookupUser = await Users.findOne({ username })
-    const isUsernameAvail = checkingUsernameAvailability(username, lookupUser?.username as string)
+    // const lookupUser = await Users.findOne({ username })
+    // const isUsernameAvail = checkingUsernameAvailability(username, lookupUser?.username as string)
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
-    if(isUsernameAvail) {
         const newUser = new Users({ username, pin, walletAddress })
-        if(newUser) {
+
+        if(newUser.isNew) {
             await newUser.save()
+            const client = await redisClient;
+            // adding username to redis for caching
+            const cacheUser = await client?.sAdd(`user:${newUser?.username}`, newUser?.username);
+            console.log(`cache user ${cacheUser}`)
             res.status(200).json({ user: newUser, msg: "username created" })
+            return;
         }
-    } else {
+
         res.status(StatusCodes.BAD_REQUEST).json({ msg: "no username available, it has been taken" })
-    }
+        return;
 }
 
 
@@ -66,9 +72,11 @@ const updateUsername = async(req: Request, res: Response) => {
 const getUser = async(req: Request, res: Response, next: NextFunction) => {
       const { username } = req.params;
       const user = await Users.findOne({ username })
+      const client = await redisClient;
+      const cachedUser = await client?.sRandMember(`user:${username}`) 
       
       if(user) {
-        res.status(StatusCodes.OK).json({ user })
+        res.status(StatusCodes.OK).json({ user, cachedUser })
         return;
       }
 

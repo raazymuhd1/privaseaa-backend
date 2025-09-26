@@ -1,4 +1,4 @@
-import express, { Request, RequestHandler, Response } from "express"
+import express, { RequestHandler, Response } from "express"
 import { fileStorage } from "../app"
 import multer, { StorageEngine } from "multer"
 import { checkingFile } from "../middlewares/filehandling.middlewares"
