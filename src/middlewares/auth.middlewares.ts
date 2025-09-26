@@ -34,7 +34,7 @@ const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
                 return;
             }
 
-            next()
+           return next()
         })
 
     } catch (error) {
@@ -44,17 +44,22 @@ const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
     }
 }
 
-const checkingUsernameAvailability = async(req: Request, res: Response, next: NextFunction) => {
-     const client = await redisClient;
+const checkingUsernameAvailability = (req: Request, res: Response, next: NextFunction) => {
+     const client = Promise.resolve(redisClient);
      const {username} = req.body;
+     client?.then(cl => cl?.set(`${username}:-rate-count`, 0))
 
      try {
-        const cachedUser = client?.sRandMember(`user:${username}`).then(val => val)
-        if(cachedUser) {
-            res.status(StatusCodes.FORBIDDEN).json({ msg: "username has been taken, please try again" })
-            return;
-        }
-        return next();
+        const cachedUser = client.then(cl => cl?.sRandMember(`user:${username}`));
+        cachedUser.then(cached => {
+            if(cached) {
+                client.then(rate => rate?.incr(`${username}:rate-count`))
+                res.status(StatusCodes.FORBIDDEN).json({ msg: "username has been taken, please try again" })
+                return;
+            }
+
+            return next();
+        })
      } catch (error) {
         console.log(`username checking error ${error}`)
         res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: `username checking error ${error}` })
