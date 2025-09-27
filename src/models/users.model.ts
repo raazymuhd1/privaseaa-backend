@@ -1,4 +1,4 @@
-import mongoose, { model, Document } from "mongoose"
+import mongoose, { model, Document, Types } from "mongoose"
 import { ActivitySchema } from "./activityTracker.model"
 import { LinksSchema } from "./links.model"
 import bcrypt from "bcryptjs"
@@ -13,15 +13,15 @@ interface IUser extends Document {
 }
 
 
-export const UserSchema = new mongoose.Schema<IUser>({
+export const UserSchema = new mongoose.Schema({
     username: { type: String, required: [true, "please provide your username"], index: true, maxLength: 100, unique: true }, // this field will be the index
     pin: { 
         type: String, 
         required: [true, "PIN is required"], 
     },
     walletAddress: { type: String, required: [true, "you must be connect it your wallet"] },
-    links: { type: [LinksSchema]} ,
-    activityTrackers: [ActivitySchema]
+    links: [{ type: Types.ObjectId, ref: "Links" }],
+    activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }]
 }, {
     timestamps: true,
 })

@@ -3,6 +3,13 @@ import { Users } from "../models/users.model"
 import { StatusCodes } from "http-status-codes";
 import { redisClient } from "../app";
 
+/**
+ * @dev user checking when setting up a pin
+ * @param req 
+ * @param res 
+ * @param next 
+ * @returns 
+ */
 const checkUser = async(req: Request, res: Response, next: NextFunction) => {
     const { username } = req.params;
     // if there's a user with that username, then go to the next route
@@ -21,6 +28,12 @@ const checkUser = async(req: Request, res: Response, next: NextFunction) => {
 
 }
 
+/**
+ * @dev rate limiting the request to the redis server
+ * @param req 
+ * @param res 
+ * @param next 
+ */
 const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
      const client = Promise.resolve(redisClient);
      const { username } = req.body;
@@ -44,6 +57,12 @@ const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
     }
 }
 
+/**
+ * @dev checking username availability
+ * @param req 
+ * @param res 
+ * @param next 
+ */
 const checkingUsernameAvailability = (req: Request, res: Response, next: NextFunction) => {
      const client = Promise.resolve(redisClient);
      const {username} = req.body;

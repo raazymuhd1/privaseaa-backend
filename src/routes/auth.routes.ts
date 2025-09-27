@@ -4,13 +4,15 @@ import asyncHandler from "express-async-handler"
 import { checkUser, checkingUsernameAvailability, rateLimitRedis } from "../middlewares/auth.middlewares"
 
 const router = express.Router();
+
 router.post("/user/set-username", rateLimitRedis, checkingUsernameAvailability, asyncHandler(setupUsername))
 router.put("/user/:oldUsername", asyncHandler(updateUsername))
-router.put("/:user/set-pin", checkUser, asyncHandler(setupPin))
+router.put("/:username/set-pin", checkUser, asyncHandler(setupPin))
 
-router.get("/get-user/:username", asyncHandler(getUser))
+
+// testing routes
 router.delete("/delete-users", asyncHandler(deleteUser))
-
+router.get("/get-user/:username", asyncHandler(getUser))
 router.get("/check-pin", checkingPin)
 
 export default router;

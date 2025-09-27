@@ -26,11 +26,11 @@ export const redisClient = redisConnection().then(client => client)
 
 app.use(cors())
 // need a json parser here
+dbConnect()
 app.use(express.json())
 // logging
 app.use(morgan(":method :url :status :response-time ms'"))
 // db connection
-dbConnect()
 // ALL ROUTES
 app.use("/api", authRoutes)
 app.use("/api", linkRoutes)
