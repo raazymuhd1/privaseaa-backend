@@ -13,10 +13,10 @@ const upload = multer({
 router.get("/link/:username/all", checkUser, getAllCreatedLinks)
 
 router.post("/link/:username/new", 
-    upload.single('linkFile'), 
     checkUser, 
+    upload.single('linkFile'), 
     checkingFile, 
-    // createLink
+    createLink
 )
 
 export default router;

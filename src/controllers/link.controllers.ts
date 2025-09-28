@@ -29,15 +29,15 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
      })
     console.log(`file received ${file?.originalname}`)
 
-    // await newLink.save()
-    // const updatedUser = await Users.updateOne({ username }, {
-    //     $addToSet: { links: newLink?.id }
-    //     })
+    await newLink.save()
+    const updatedUser = await Users.updateOne({ username }, {
+        $addToSet: { links: newLink?.id }
+        })
 
-    // if(!updatedUser.acknowledged) {
-    //     res.status(StatusCodes.BAD_REQUEST).json({ msg: "failed to create a new link" })
-    //     return;
-    // }
+    if(!updatedUser.acknowledged) {
+        res.status(StatusCodes.BAD_REQUEST).json({ msg: "failed to create a new link" })
+        return;
+    }
 
     res.status(StatusCodes.OK).json({ msg: `new link for ${username} has been created` })
     return;

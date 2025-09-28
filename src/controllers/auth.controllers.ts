@@ -15,13 +15,18 @@ const setupUsername = async(req: Request, res: Response, next: NextFunction) => 
     // const lookupUser = await Users.findOne({ username })
     // const isUsernameAvail = checkingUsernameAvailability(username, lookupUser?.username as string)
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
+        if(!username || !walletAddress || !pin) {
+            res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required fields" })
+            return;
+        }
+
         const newUser = new Users({ username, pin, walletAddress })
 
         if(newUser.isNew) {
             await newUser.save()
             const client = await redisClient;
             // adding username to redis for caching
-            const cacheUser = await client?.sAdd(`user:${newUser?.username}`, newUser?.username);
+            const cacheUser = await client?.sAdd(`user:${newUser?.username}`, String(newUser?.username));
             console.log(`cache user ${cacheUser}`)
             res.status(200).json({ user: newUser, msg: "username created" })
             return;
@@ -35,16 +40,28 @@ const setupUsername = async(req: Request, res: Response, next: NextFunction) => 
 const setupPin = async(req: Request, res: Response) => {
       const { pin } = req.body;
       const { username } = req.params
+
+       if(!pin || !username) {
+            res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required field" })
+            return;
+        }
+
+        const user = await Users.findOne({ username })
+        if(user) {
+            res.status(StatusCodes.BAD_REQUEST).json({ msg: "username has been taken, try again" })
+            return;
+        }
+
       const updatedUser = await Users.updateOne({ username }, {
          $set: { pin }
       })
 
-      if(updatedUser.acknowledged) {
-         res.status(StatusCodes.OK).json({msg: "pin has been set"})
-         return;
-      }
-
-      res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "setup pin failed" })
+      if(!updatedUser.acknowledged) {
+          res.status(StatusCodes.BAD_REQUEST).json({ msg: "setup pin failed" })
+          return;
+        }
+        
+      res.status(StatusCodes.OK).json({msg: "pin has been set"})
       return;
 }
 
