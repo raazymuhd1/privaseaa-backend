@@ -89,7 +89,6 @@ const checkingUsernameAvailability = (req: Request, res: Response, next: NextFun
      }
 }
 
-
 export { 
     checkUser ,
     checkingUsernameAvailability,
