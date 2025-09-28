@@ -13,19 +13,22 @@ import { redisClient } from "../app";
 const checkUser = async(req: Request, res: Response, next: NextFunction) => {
     const { username } = req.params;
     // if there's a user with that username, then go to the next route
+    const user = await Users.findOne({ username });
+
+    console.log(`file received ${req?.file?.originalname}`)
     
     try {
-        const user = await Users.findOne({ username });
-        if(user?.username.toLowerCase() == String(username).toLowerCase()) {
-            console.log(`username matches`)
-            next();
+        if(!user) {
+            console.log(`username didn't matches`)
+            res.status(StatusCodes.BAD_REQUEST).json({ msg: "username couldn't be found" })
             return;
         }
+        console.log(`username matches`)
+        return next();
     } catch (error) {
-        res.status(StatusCodes.BAD_REQUEST).json({ msg: "no user with that username" });
-        return;
+        // res.status(StatusCodes.BAD_REQUEST).json({ msg: "no user with that username" });
+        return next(error);
     }
-
 }
 
 /**

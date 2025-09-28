@@ -1,24 +1,22 @@
-import express, { RequestHandler, Response } from "express"
+import express from "express"
 import { fileStorage } from "../app"
 import multer, { StorageEngine } from "multer"
 import { checkingFile } from "../middlewares/filehandling.middlewares"
-import { createLink } from "../controllers/link.controllers"
+import { createLink, getAllCreatedLinks } from "../controllers/link.controllers"
 import { checkUser } from "../middlewares/auth.middlewares"
 
 const router = express.Router()
 const upload = multer({ 
-    storage: fileStorage as unknown as StorageEngine, 
+    storage: (fileStorage as unknown) as StorageEngine, 
 })
 
-router.get("/link/:username/all", () => {})
-
-
+router.get("/link/:username/all", checkUser, getAllCreatedLinks)
 
 router.post("/link/:username/new", 
+    upload.single('linkFile'), 
     checkUser, 
-    upload.single("linkFile"), 
     checkingFile, 
-    createLink
+    // createLink
 )
 
 export default router;

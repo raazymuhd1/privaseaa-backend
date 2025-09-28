@@ -6,8 +6,8 @@ export const LinksSchema = new Schema({
     amountType: { type: String, required: true },
     amount: { type: String, required: [true, "fixed amount for fixed amount type"] },
     // file: { }
-    description: { type: String, maxLength: 300 },
-    filename: { type: String },
+    description: { type: String, maxLength: 300, default: "" },
+    filename: { type: String, default: "" },
 })
 
 export const Links = model("Links", LinksSchema)

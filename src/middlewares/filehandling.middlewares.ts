@@ -15,7 +15,7 @@ const gridStorage = () => {
 
             console.log(`username ${username}`)
             return {
-                filename: `${username}-${file?.originalName}`,
+                filename: `${username}-${file?.originalname}`,
                 bucketName: PRIVASEA_FILES
             }
         }
@@ -28,12 +28,15 @@ const checkingFile = async(req: Request, res: Response, next: NextFunction) => {
     const fileSize = file?.size ? file?.size : null; 
     const maxSize = 2000000;
 
+    console.log(`filename ${file?.originalname}`)
+
     if(fileSize as number > maxSize) {
          res.status(StatusCodes.FORBIDDEN).json({msg: "file size too is large"})
          return;
     }
 
-    next();
+    res.status(StatusCodes.OK).json({"file": file?.originalname})
+    // return next();
 }
 
 

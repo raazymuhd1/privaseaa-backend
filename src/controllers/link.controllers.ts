@@ -2,8 +2,6 @@ import { Request, Response } from "express";
 import { Users } from "../models/users.model";
 import { Links } from "../models/links.model";
 import { StatusCodes } from "http-status-codes";
-import { exec } from "node:child_process";
-
 
 const createLink = async(req: Request, res: Response): Promise<any> => {
     const { username } = req.params;
@@ -11,34 +9,53 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
     const file = req?.file;
     const user = await Users.findOne({username})
 
-    if(title && linkType && amountType && amount && desc) {
-        const newLink = new Links({ 
-            title,
-            linkType,
-            amountType,
-            amount,
-            description: desc,
-            filename: `${user?.username}-${file?.originalname}`,
-         })
+    if(!user) {
+         res.status(StatusCodes.BAD_REQUEST).json({msg: "username not found"})
+         return;    
+     }
 
-         if(user) {
-             newLink.save()
-             const updatedUser = await Users.updateOne({ username }, {
-                $addToSet: { links: newLink?.id }
-             })
-             if(updatedUser.acknowledged) {
-                res.status(StatusCodes.OK).json({ msg: "new link has created" })
-                return;
-             }
-         }
-
-         res.status(StatusCodes.BAD_REQUEST).json({ msg: "cannot create a link for unregistered user" })
+    if(!title || !linkType || !amountType || !amount) {
+        res.status(StatusCodes.BAD_REQUEST).json({ msg: `missing required field` })
+        return
     }
+    
+    const newLink = new Links({ 
+        title,
+        linkType,
+        amountType,
+        amount,
+        description: desc,
+        filename: file ? `${user?.username}-${file?.originalname}` : "",
+     })
+    console.log(`file received ${file?.originalname}`)
 
+    // await newLink.save()
+    // const updatedUser = await Users.updateOne({ username }, {
+    //     $addToSet: { links: newLink?.id }
+    //     })
 
-    res.json({ msg: "file uploaded" })
+    // if(!updatedUser.acknowledged) {
+    //     res.status(StatusCodes.BAD_REQUEST).json({ msg: "failed to create a new link" })
+    //     return;
+    // }
+
+    res.status(StatusCodes.OK).json({ msg: `new link for ${username} has been created` })
+    return;
 }
 
 
+const getAllCreatedLinks = async(req: Request, res: Response) => {
+     const { username } = req.params;
+     const userLinks = await Users.findOne({ username }).populate("links");
 
-export { createLink }
+     if(userLinks && userLinks?.links?.length > 0) {
+         res.status(StatusCodes.OK).json({ links: userLinks.links, linksCount: userLinks?.links?.length })
+         return;
+     }
+
+     res.status(StatusCodes.NOT_FOUND).json({ msg: "no links found for this user" })
+     return;
+}
+
+
+export { createLink, getAllCreatedLinks }
