@@ -2,6 +2,7 @@ import { Response, Request, NextFunction } from "express"
 import { Users } from "../models/users.model"
 import { StatusCodes } from "http-status-codes";
 import { redisClient } from "../app";
+import { flushCachedData } from "../helpers";
 
 /**
  * @dev setup a username
@@ -10,10 +11,8 @@ import { redisClient } from "../app";
  * @param next next execution
  * @returns 
  */
-const setupUsername = async(req: Request, res: Response, next: NextFunction) => {
+const setupUsername = async(req: Request, res: Response) => {
     const { username, walletAddress, pin } = req.body;
-    // const lookupUser = await Users.findOne({ username })
-    // const isUsernameAvail = checkingUsernameAvailability(username, lookupUser?.username as string)
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
         if(!username || !walletAddress || !pin) {
             res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required fields" })
@@ -24,10 +23,8 @@ const setupUsername = async(req: Request, res: Response, next: NextFunction) => 
 
         if(newUser.isNew) {
             await newUser.save()
-            const client = await redisClient;
-            // adding username to redis for caching
-            const cacheUser = await client?.sAdd(`user:${newUser?.username}`, String(newUser?.username));
-            console.log(`cache user ${cacheUser}`)
+            flushCachedData("new", "",newUser?.username as string)
+            console.log(`new username cached`)
             res.status(200).json({ user: newUser, msg: "username created" })
             return;
         }
@@ -39,20 +36,20 @@ const setupUsername = async(req: Request, res: Response, next: NextFunction) => 
 
 const setupPin = async(req: Request, res: Response) => {
       const { pin } = req.body;
-      const { username } = req.params
+      const { currentUsername } = req.params
 
-       if(!pin || !username) {
+       if(!pin || !currentUsername) {
             res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required field" })
             return;
         }
 
-        const user = await Users.findOne({ username })
-        if(user) {
-            res.status(StatusCodes.BAD_REQUEST).json({ msg: "username has been taken, try again" })
+        const user = await Users.findOne({ username: currentUsername })
+        if(!user) {
+            res.status(StatusCodes.BAD_REQUEST).json({ msg: "username is not found" })
             return;
         }
 
-      const updatedUser = await Users.updateOne({ username }, {
+      const updatedUser = await Users.updateOne({ username: currentUsername }, {
          $set: { pin }
       })
 
@@ -67,22 +64,24 @@ const setupPin = async(req: Request, res: Response) => {
 
 // UPDATE
 const updateUsername = async(req: Request, res: Response) => {
-     const { newUsername } = req.body;
-     const { oldUsername } = req.params;
-     const lookupUser = await Users.findOne({ username: newUsername })
-     const isUsernameAvailable = checkingUsernameAvailability(newUsername as string, lookupUser?.username as string)
+     const { username } = req.body;
+     const { currentUsername } = req.params;
+     const lookupUser = await Users.findOne({ username: currentUsername })
+    //  const isUsernameAvailable = checkingUsernameAvailability(newUsername as string, lookupUser?.username as string)
 
-     if(isUsernameAvailable) {
-         const updatedUser = await Users.updateOne({ username: oldUsername }, {
-            $set: { username: newUsername },
+     if(lookupUser) {
+         const updatedUser = await Users.updateOne({ username: currentUsername }, {
+            $set: { username },
          })
     
          if(updatedUser.acknowledged) {
+            flushCachedData("update", currentUsername as string, username as string);
             res.status(StatusCodes.OK).json({ msg: "username has been updated" })
             return;
         }
      }
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "something went wrong" })
+    res.status(StatusCodes.BAD_REQUEST).json({ msg: "username is not found, update failed" })
+    return;
 }
 
 

@@ -6,13 +6,16 @@ import { checkUser, checkingUsernameAvailability, rateLimitRedis } from "../midd
 const router = express.Router();
 
 router.post("/user/set-username", checkingUsernameAvailability, asyncHandler(setupUsername))
-router.put("/user/:oldUsername", checkUser, asyncHandler(updateUsername))
-router.put("/:username/set-pin", checkUser, asyncHandler(setupPin))
+
+router.put("/user/:currentUsername", checkUser, checkingUsernameAvailability, asyncHandler(updateUsername))
+
+router.put("/:currentUsername/set-pin", checkUser, asyncHandler(setupPin))
+
+router.get("/get-user/:username", asyncHandler(getUser))
 
 
 // testing routes
 router.delete("/delete-users", asyncHandler(deleteUser))
-router.get("/get-user/:username", asyncHandler(getUser))
 router.get("/check-pin", checkingPin)
 
 export default router;

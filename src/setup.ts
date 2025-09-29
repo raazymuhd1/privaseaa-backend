@@ -2,7 +2,7 @@ import { createClient } from "redis";
 
 const redisConnection = async() => {
     const redisClient = createClient({
-      url: "redis://localhost:9000"
+      url: "redis://localhost:7000"
     })
 
     try {

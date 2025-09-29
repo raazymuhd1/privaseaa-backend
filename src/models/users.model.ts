@@ -54,6 +54,25 @@ UserSchema.pre("save", async function (next) {
   }
 });
 
+UserSchema.pre("updateOne", async function(next) {
+    const update = this.getUpdate() as any;
+    let updatedPin = update?.$set?.pin;
+
+    try {
+      if(updatedPin) {
+           if (!/^[0-9]{4}$/.test(updatedPin)) {
+              return next(new Error("PIN must be exactly 4 digits"));
+          }
+  
+          const salt = await bcrypt.genSalt(10);
+          updatedPin = await bcrypt.hash(updatedPin, salt);
+          next();
+      }
+    } catch (error) {
+        console.log(`error on pre updateOne ${error}`)
+    }
+})
+
 
 export const Users = model("Users", UserSchema)
 

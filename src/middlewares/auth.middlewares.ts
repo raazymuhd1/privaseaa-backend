@@ -11,9 +11,9 @@ import { redisClient } from "../app";
  * @returns 
  */
 const checkUser = async(req: Request, res: Response, next: NextFunction) => {
-    const { username } = req.params;
+    const { currentUsername } = req.params;
     // if there's a user with that username, then go to the next route
-    const user = await Users.findOne({ username });
+    const user = await Users.findOne({ username: currentUsername });
 
     console.log(`file received ${req?.file?.originalname}`)
     
