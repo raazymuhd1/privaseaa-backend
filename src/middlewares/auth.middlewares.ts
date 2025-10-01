@@ -14,8 +14,6 @@ const checkUser = async(req: Request, res: Response, next: NextFunction) => {
     const { currentUsername } = req.params;
     // if there's a user with that username, then go to the next route
     const user = await Users.findOne({ username: currentUsername });
-
-    console.log(`file received ${req?.file?.originalname}`)
     
     try {
         if(!user) {
@@ -26,9 +24,17 @@ const checkUser = async(req: Request, res: Response, next: NextFunction) => {
         console.log(`username matches`)
         return next();
     } catch (error) {
-        // res.status(StatusCodes.BAD_REQUEST).json({ msg: "no user with that username" });
         return next(error);
     }
+}
+
+
+const resetRateLimit = (req: Request, res: Response, next: NextFunction) => {
+    const client = Promise.resolve(redisClient)
+    const { username } = req.body;
+
+
+     setTimeout(() => client.then(cl => cl?.set(`${username}:-rate-count`, 0)) ,15000)
 }
 
 /**
@@ -45,8 +51,8 @@ const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
     try {
         rateCount.then(rate => {
             if(Number(rate) > 15) {
+                setTimeout(() => client.then(cl => cl?.set(`${username}:rate-count`, 0)) ,15000)
                 res.status(StatusCodes.FORBIDDEN).json({ msg: "too many request, come back later" });
-                setTimeout(() => client.then(cl => cl?.set(`${username}:-rate-count`, 0)) ,15000)
                 return;
             }
 
@@ -55,7 +61,6 @@ const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
 
     } catch (error) {
         console.log(`rate limiting error ${error}`)
-        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({msg: `rate limiting error ${error}`})
         next(error)
     }
 }
@@ -69,7 +74,7 @@ const rateLimitRedis = (req: Request, res: Response, next: NextFunction) => {
 const checkingUsernameAvailability = (req: Request, res: Response, next: NextFunction) => {
      const client = Promise.resolve(redisClient);
      const {username} = req.body;
-     client?.then(cl => cl?.set(`${username}:-rate-count`, 0))
+     client?.then(cl => cl?.set(`${username}:rate-count`, 0))
 
      try {
         const cachedUser = client.then(cl => cl?.sRandMember(`user:${username}`));
@@ -84,7 +89,6 @@ const checkingUsernameAvailability = (req: Request, res: Response, next: NextFun
         })
      } catch (error) {
         console.log(`username checking error ${error}`)
-        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: `username checking error ${error}` })
         next(error)
      }
 }

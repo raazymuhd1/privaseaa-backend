@@ -22,8 +22,8 @@ const setupUsername = async(req: Request, res: Response) => {
         const newUser = new Users({ username, pin, walletAddress })
 
         if(newUser.isNew) {
-            await newUser.save()
             flushCachedData("new", "",newUser?.username as string)
+            await newUser.save()
             console.log(`new username cached`)
             res.status(200).json({ user: newUser, msg: "username created" })
             return;
@@ -33,7 +33,7 @@ const setupUsername = async(req: Request, res: Response) => {
         return;
 }
 
-
+// #TODO: encrypt the pin
 const setupPin = async(req: Request, res: Response) => {
       const { pin } = req.body;
       const { currentUsername } = req.params
@@ -67,19 +67,19 @@ const updateUsername = async(req: Request, res: Response) => {
      const { username } = req.body;
      const { currentUsername } = req.params;
      const lookupUser = await Users.findOne({ username: currentUsername })
-    //  const isUsernameAvailable = checkingUsernameAvailability(newUsername as string, lookupUser?.username as string)
 
      if(lookupUser) {
          const updatedUser = await Users.updateOne({ username: currentUsername }, {
-            $set: { username },
-         })
-    
+             $set: { username },
+            })
+            
+        flushCachedData("update", currentUsername as string, username as string);
          if(updatedUser.acknowledged) {
-            flushCachedData("update", currentUsername as string, username as string);
-            res.status(StatusCodes.OK).json({ msg: "username has been updated" })
+             res.status(StatusCodes.OK).json({ msg: "username has been updated" })
             return;
         }
      }
+
     res.status(StatusCodes.BAD_REQUEST).json({ msg: "username is not found, update failed" })
     return;
 }
@@ -87,7 +87,7 @@ const updateUsername = async(req: Request, res: Response) => {
 
 const getUser = async(req: Request, res: Response, next: NextFunction) => {
       const { username } = req.params;
-      const user = await Users.findOne({ username })
+      const user = await Users.find({ username })
       const client = await redisClient;
       const cachedUser = await client?.sRandMember(`user:${username}`) 
       
@@ -96,7 +96,7 @@ const getUser = async(req: Request, res: Response, next: NextFunction) => {
         return;
       }
 
-      res.status(StatusCodes.NOT_FOUND).json({ msg: "no user found" })
+      return res.status(StatusCodes.NOT_FOUND).json({ msg: "no user found" })
 }
 
 async function checkingPin(req: Request, res: Response) {

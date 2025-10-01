@@ -3,27 +3,44 @@ import { redisClient } from "../app"
 
 const flushCachedData = async(dataStatus: string, oldData?: string, newData?: string) => {    
     const client = await redisClient;
-    const oldCachedData = await client?.sRandMember(`user:${String(oldData)}`);
+    const currentCachedData = String(oldData);
+    const newDataCache = String(newData);
+    const oldCachedData = currentCachedData != "" ? await client?.sRandMember(`user:${currentCachedData}`) : null;
 
-    if(!oldCachedData || dataStatus == "new") {
-        console.log(`this data hasn't been cached yet`)
-        const cachedNewData = await client?.sAdd(`user:${String(newData)}`, newData as string);
-        console.log(`cachedNewData ${cachedNewData}`)
-        return;
-    }
+    try {
+        if(oldCachedData != null) {
+            await client?.sRem(`user:${currentCachedData}`, currentCachedData)
+            console.log(`removed old cached data `)
+            // return;
+        }
 
-    if(dataStatus == "update") {
-        await client?.sRem(`user:${String(oldData)}`, oldData as string)
-        await client?.sAdd(`user:${String(newData)}`, newData as string)
-        console.log(`data cache updated`)
-        return;
-    } 
+        if(dataStatus == "new") {
+            console.log(`this data hasn't been cached yet`)
+            const cachedNewData = await client?.sAdd(`user:${newDataCache}`, newDataCache);
+            console.log(`cachedNewData ${cachedNewData}`)
+            return;
+        } 
     
-    if(dataStatus == "delete") {
-        await client?.sRem(`user:${String(oldData)}`, oldData as string)
-        console.log(`data cache deleted`)
-        return
+        if(dataStatus == "update") {
+            // const removedCached = await client?.sRem(`user:${currentCachedData}`, currentCachedData)
+            // console.log(`removed cached ${removedCached}`)
+
+            const updatedCache = await client?.sAdd(`user:${newDataCache}`, newDataCache)
+            console.log(`data cache updated ${updatedCache}`)
+            return;
+        } 
+        
+        if(dataStatus == "delete") {
+            await client?.sRem(`user:${currentCachedData}`, currentCachedData)
+            console.log(`data cache deleted`)
+            return
+        }
+        
+    } catch (error) {
+        console.log(`cached error ${error}`)
+        return;
     }
+
 
 }
 

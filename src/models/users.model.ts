@@ -57,7 +57,7 @@ UserSchema.pre("save", async function (next) {
 UserSchema.pre("updateOne", async function(next) {
     const update = this.getUpdate() as any;
     let updatedPin = update?.$set?.pin;
-
+    
     try {
       if(updatedPin) {
            if (!/^[0-9]{4}$/.test(updatedPin)) {
