@@ -10,9 +10,9 @@ const upload = multer({
     storage: (fileStorage as unknown) as StorageEngine, 
 })
 
-router.get("/link/:username/all", checkUser, getAllCreatedLinks)
+router.get("/link/:currentUsername/all", checkUser, getAllCreatedLinks)
 
-router.post("/link/:username/new", 
+router.post("/link/:currentUsername/new", 
     checkUser, 
     upload.single('linkFile'), 
     checkingFile, 

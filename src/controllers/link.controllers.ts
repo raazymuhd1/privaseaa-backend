@@ -4,10 +4,10 @@ import { Links } from "../models/links.model";
 import { StatusCodes } from "http-status-codes";
 
 const createLink = async(req: Request, res: Response): Promise<any> => {
-    const { username } = req.params;
+    const { currentUsername } = req.params;
     const { title, linkType, amountType, amount, desc } = req.body
     const file = req?.file;
-    const user = await Users.findOne({username})
+    const user = await Users.findOne({username: currentUsername})
 
     if(!user) {
          res.status(StatusCodes.BAD_REQUEST).json({msg: "username not found"})
@@ -30,7 +30,7 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
     console.log(`file received ${file?.originalname}`)
 
     await newLink.save()
-    const updatedUser = await Users.updateOne({ username }, {
+    const updatedUser = await Users.updateOne({ username: currentUsername }, {
         $addToSet: { links: newLink?.id }
         })
 
@@ -39,14 +39,14 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
         return;
     }
 
-    res.status(StatusCodes.OK).json({ msg: `new link for ${username} has been created` })
+    res.status(StatusCodes.OK).json({ msg: `new link for ${currentUsername} has been created` })
     return;
 }
 
 
 const getAllCreatedLinks = async(req: Request, res: Response) => {
-     const { username } = req.params;
-     const userLinks = await Users.findOne({ username }).populate("links");
+     const { currentUsername } = req.params;
+     const userLinks = await Users.findOne({ username: currentUsername }).populate("links");
 
      if(userLinks && userLinks?.links?.length > 0) {
          res.status(StatusCodes.OK).json({ links: userLinks.links, linksCount: userLinks?.links?.length })
