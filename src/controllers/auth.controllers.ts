@@ -12,14 +12,14 @@ import { flushCachedData } from "../helpers";
  * @returns 
  */
 const setupUsername = async(req: Request, res: Response) => {
-    const { username, walletAddress, pin } = req.body;
+    const { username, walletAddress } = req.body;
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
-        if(!username || !walletAddress || !pin) {
+        if(!username || !walletAddress) {
             res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required fields" })
             return;
         }
 
-        const newUser = new Users({ username, pin, walletAddress })
+        const newUser = new Users({ username, walletAddress })
 
         if(newUser.isNew) {
             flushCachedData("new", "",newUser?.username as string)
@@ -62,6 +62,22 @@ const setupPin = async(req: Request, res: Response) => {
       return;
 }
 
+
+const signinWithPin = async(req: Request, res: Response) => {
+       const { pin } = req.body;
+       const { username } = req.params;
+       const user =  await Users.findOne({ username })
+
+       if(pin != user?.pin) {
+           res.status(StatusCodes.FORBIDDEN).json({ msg: "pin doesn't matches, try again" });
+           return;
+       }
+
+
+       res.redirect("http://localhost:5173");
+}
+
+
 // UPDATE
 const updateUsername = async(req: Request, res: Response) => {
      const { username } = req.body;
@@ -70,7 +86,7 @@ const updateUsername = async(req: Request, res: Response) => {
 
      if(lookupUser) {
          const updatedUser = await Users.updateOne({ username: currentUsername }, {
-             $set: { username },
+             $set: { username, pinIsSet: true },
             })
             
         flushCachedData("update", currentUsername as string, username as string);
@@ -85,18 +101,21 @@ const updateUsername = async(req: Request, res: Response) => {
 }
 
 
-const getUser = async(req: Request, res: Response, next: NextFunction) => {
-      const { username } = req.params;
-      const user = await Users.find({ username })
-      const client = await redisClient;
-      const cachedUser = await client?.sRandMember(`user:${username}`) 
+const getUser = async(req: Request, res: Response) => {
+      const { wallet } = req.params;
+      const user = await Users.findOne({ walletAddress: wallet })
+    //   const client = await redisClient;
+    //   const cachedUser = await client?.sRandMember(`user:${username}`) 
+
+    console.log(`user ${user}`)
       
       if(user) {
-        res.status(StatusCodes.OK).json({ user, cachedUser })
+        res.status(StatusCodes.OK).json({ user })
         return;
       }
 
-      return res.status(StatusCodes.NOT_FOUND).json({ msg: "no user found" })
+      res.status(StatusCodes.NOT_FOUND).json({ msg: "no user found" })
+      return 
 }
 
 async function checkingPin(req: Request, res: Response) {
@@ -117,13 +136,29 @@ const deleteUser = async(req: Request, res: Response) => {
 
 
 // HELPER FUNCTIONS
-function checkingUsernameAvailability(lookupUsername: string, checkUsername: string) {
-       const matchUsername = lookupUsername == checkUsername
-       if(matchUsername) {
-           return false
+async function checkingUsername(req: Request, res: Response, next: NextFunction) {
+       const { username } = req.params;
+       const client = await redisClient;
+       const isUserExists = await client?.sRandMember(`user:${username}`)
+       
+       try {
+           if(isUserExists) {
+               res.status(StatusCodes.BAD_REQUEST).json({ msg: "username has been taken", username })
+               return;
+           }
+    
+           res.status(StatusCodes.OK).json({ msg: `${username} is available to use`, username })
+           return;
+       } catch (error) {
+           console.log(`getting username error ${error}`)
+           next(error)
        }
-       return true;
 }
 
 
-export { setupUsername, setupPin, updateUsername, getUser, deleteUser, checkingPin }
+export { 
+    setupUsername, 
+    setupPin, updateUsername, 
+    getUser, deleteUser, checkingPin, checkingUsername,
+    signinWithPin 
+}

@@ -15,11 +15,8 @@ interface IUser extends Document {
 
 export const UserSchema = new mongoose.Schema<IUser>({
     username: { type: String, required: [true, "please provide your username"], index: true, maxLength: 100, unique: true }, // this field will be the index
-    pin: { 
-        type: String, 
-        required: [true, "PIN is required"], 
-    },
-    walletAddress: { type: String, required: [true, "you must be connect it your wallet"] },
+    pin: { type: String },
+    walletAddress: { type: String, required: [true, "you must be connect it your wallet"], unique: true },
     links: [{ type: Types.ObjectId, ref: "Links" }],
     activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }]
 }, {

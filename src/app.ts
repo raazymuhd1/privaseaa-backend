@@ -24,7 +24,10 @@ export const fileStorage = gridStorage();
 export const io = new Server(httpServer)
 export const redisClient = redisConnection().then(client => client)
 
-app.use(cors())
+app.use(cors({
+    origin: `http://localhost:5173`,
+    optionsSuccessStatus: 200
+}))
 // need a json parser here
 dbConnect()
 app.use(express.json())
@@ -37,4 +40,4 @@ app.use("/api", linkRoutes)
 // custom error handler
 app.use(globalErrorHandling)
 
-httpServer.listen(PORT)
+httpServer.listen(PORT, () => console.log(`server is running on http://localhost:${PORT}`))

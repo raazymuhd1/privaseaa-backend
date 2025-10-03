@@ -1,5 +1,5 @@
 import express from "express"
-import { setupUsername, setupPin, getUser, deleteUser, checkingPin, updateUsername } from "../controllers/auth.controllers";
+import { setupUsername, setupPin, getUser, deleteUser, checkingPin, updateUsername, checkingUsername } from "../controllers/auth.controllers";
 import asyncHandler from "express-async-handler"
 import { checkUser, checkingUsernameAvailability, rateLimitRedis } from "../middlewares/auth.middlewares"
 
@@ -15,8 +15,8 @@ router.put("/user/:currentUsername", checkUser, checkingUsernameAvailability, as
 
 router.put("/:currentUsername/set-pin", checkUser, asyncHandler(setupPin))
 
-router.get("/get-user/:username", asyncHandler(getUser))
-
+router.get("/get-user/:wallet", asyncHandler(getUser))
+router.get("/user/:username", asyncHandler(checkingUsername))
 
 // testing routes
 router.delete("/delete-users", asyncHandler(deleteUser))
