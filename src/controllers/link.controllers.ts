@@ -9,6 +9,8 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
     const file = req?.file;
     const user = await Users.findOne({username: currentUsername})
 
+    console.log(req?.file)
+
     if(!user) {
          res.status(StatusCodes.BAD_REQUEST).json({msg: "username not found"})
          return;    

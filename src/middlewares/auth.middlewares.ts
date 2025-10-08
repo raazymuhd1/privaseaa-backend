@@ -14,14 +14,16 @@ const checkUser = async(req: Request, res: Response, next: NextFunction) => {
     const { currentUsername } = req.params;
     // if there's a user with that username, then go to the next route
     const user = await Users.findOne({ username: currentUsername });
+
+    console.log(currentUsername)
     
     try {
         if(!user) {
-            console.log(`username didn't matches`)
-            res.status(StatusCodes.BAD_REQUEST).json({ msg: "username couldn't be found" })
+            console.log(`username didn't matches`, currentUsername)
+            res.status(StatusCodes.NOT_FOUND).json({ msg: "username couldn't be found" })
             return;
         }
-        console.log(`username matches`)
+        console.log(`username matches`, currentUsername)
         return next();
     } catch (error) {
         return next(error);

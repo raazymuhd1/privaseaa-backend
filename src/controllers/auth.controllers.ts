@@ -65,16 +65,16 @@ const setupPin = async(req: Request, res: Response) => {
 
 const signinWithPin = async(req: Request, res: Response) => {
        const { pin } = req.body;
-       const { username } = req.params;
-       const user =  await Users.findOne({ username })
+       const { currentUsername } = req.params;
+       const user =  await Users.findOne({ username: currentUsername })
 
        if(pin != user?.pin) {
            res.status(StatusCodes.FORBIDDEN).json({ msg: "pin doesn't matches, try again" });
            return;
        }
 
-
-       res.redirect("http://localhost:5173");
+       console.log(`signin went successfully`)
+       res.status(StatusCodes.OK).json({ msg: "signin successfull" })
 }
 
 
@@ -130,10 +130,26 @@ async function checkingPin(req: Request, res: Response) {
 
 const deleteUser = async(req: Request, res: Response) => {
       const deletedUsers = await Users.deleteMany();
-
       res.status(StatusCodes.OK).json({ msg: "all users deleted", deletedUsers})
 }
 
+const deleteUserFromRedis = (req: Request, res: Response) => {
+    const client = redisClient.then(client => client);
+    const { username } = req.params;
+    const userExists = client.then(cl => cl?.sRandMember(`user:${username}`))
+
+    userExists.then(user => {
+         if(user && user?.length > 0) {
+             client.then(cl => cl?.sRem(`user:${username}`, username)) 
+             res.status(StatusCodes.OK).json({ msg: "user deleted from redis", user: username})
+             return
+         }
+
+         res.status(StatusCodes.NOT_FOUND).json({ msg: "no user found on redis", user})
+         return
+    })
+
+}
 
 // HELPER FUNCTIONS
 async function checkingUsername(req: Request, res: Response, next: NextFunction) {
@@ -159,6 +175,6 @@ async function checkingUsername(req: Request, res: Response, next: NextFunction)
 export { 
     setupUsername, 
     setupPin, updateUsername, 
-    getUser, deleteUser, checkingPin, checkingUsername,
-    signinWithPin 
+    getUser, deleteUser, checkingPin, checkingUsername, deleteUserFromRedis,
+    signinWithPin
 }
