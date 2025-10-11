@@ -22,6 +22,7 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
     }
     
     const newLink = new Links({ 
+        author: user?._id,
         title,
         linkType,
         amountType,
@@ -48,10 +49,11 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
 
 const getAllCreatedLinks = async(req: Request, res: Response) => {
      const { currentUsername } = req.params;
-     const userLinks = await Users.findOne({ username: currentUsername }).populate("links");
+     const user = await Users.findOne({ username: currentUsername })
+     const userLinks = await Links.find({ author: { $eq: user?._id } })
 
-     if(userLinks && userLinks?.links?.length > 0) {
-         res.status(StatusCodes.OK).json({ links: userLinks.links, linksCount: userLinks?.links?.length })
+     if(userLinks && userLinks?.length > 0) {
+         res.status(StatusCodes.OK).json({ links: userLinks, linksCount: userLinks?.length })
          return;
      }
 
@@ -60,4 +62,25 @@ const getAllCreatedLinks = async(req: Request, res: Response) => {
 }
 
 
-export { createLink, getAllCreatedLinks }
+const removeAllLinks = async(req: Request, res: Response) => {
+       const { username } = req.params;
+       const user = await Users.findOne({username});
+
+       if(!user) {
+           res.status(StatusCodes.NOT_FOUND).json({ msg: "user not found" })
+           return;
+        }
+        
+        const deletedLinks = await Links.deleteMany({ _id: { $in: user?.links } })
+        if(!deletedLinks.acknowledged) {
+            res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "links deletion failed" })
+            return
+       }
+       user.links = []
+       const userSaved = await user.save()
+       userSaved.isModified("links")
+       res.status(StatusCodes.OK).json({ msg: "all links related to this user are deleted", user: user.username })
+}
+
+
+export { createLink, getAllCreatedLinks, removeAllLinks }

@@ -3,6 +3,7 @@ import { Users } from "../models/users.model"
 import { StatusCodes } from "http-status-codes";
 import { redisClient } from "../app";
 import { flushCachedData } from "../helpers";
+import { Links } from "../models/links.model";
 
 /**
  * @dev setup a username
@@ -83,13 +84,19 @@ const updateUsername = async(req: Request, res: Response) => {
      const { username } = req.body;
      const { currentUsername } = req.params;
      const lookupUser = await Users.findOne({ username: currentUsername })
+     const userLinks = await Links.find({ author: lookupUser?._id }); 
 
      if(lookupUser) {
          const updatedUser = await Users.updateOne({ username: currentUsername }, {
              $set: { username, pinIsSet: true },
             })
+        
+        userLinks.forEach(async(link) => {
+            const linkAuthor = await link.populate("author")
+            console.log("linkAuthor", linkAuthor);
+        })
             
-        flushCachedData("update", currentUsername as string, username as string);
+         flushCachedData("update", currentUsername as string, username as string);
          if(updatedUser.acknowledged) {
              res.status(StatusCodes.OK).json({ msg: "username has been updated" })
             return;
