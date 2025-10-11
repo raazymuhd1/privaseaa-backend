@@ -47,6 +47,33 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
 }
 
 
+const updateLinkMetadata = async(req: Request, res: Response) => {
+
+}
+
+
+const linkWatchCount = async(req: Request, res: Response) => {
+    const { currentUsername, linkId } = req.params;
+    const user = await Users.findOne({ username: currentUsername });
+    const link = await Links.findOne({ _id: linkId }).populate("author") ;
+
+    if(user?._id != link?.author?._id) {
+        res.status(StatusCodes.NOT_FOUND).json({ msg: "user not found, can't update the link" })
+        return;
+    }
+
+    const updatedLink = await Links.updateOne({ _id: linkId }, {
+        $set: { watchCount: Number(link?.watchCount) + 1 }
+    })
+
+    if(!updatedLink.acknowledged) {
+          res.status(StatusCodes.BAD_REQUEST).json({ msg: "watch counting failed" })
+         return;
+    }
+    res.status(StatusCodes.OK).json({ msg: "watch counted with 1" })
+}
+
+
 const getAllCreatedLinks = async(req: Request, res: Response) => {
      const { currentUsername } = req.params;
      const user = await Users.findOne({ username: currentUsername })
@@ -83,4 +110,4 @@ const removeAllLinks = async(req: Request, res: Response) => {
 }
 
 
-export { createLink, getAllCreatedLinks, removeAllLinks }
+export { createLink, getAllCreatedLinks, removeAllLinks, linkWatchCount }

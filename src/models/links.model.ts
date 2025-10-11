@@ -7,6 +7,7 @@ export const LinksSchema = new Schema({
     amountType: { type: String, required: true },
     amount: { type: String, required: [true, "fixed amount for fixed amount type"] },
     description: { type: String, maxLength: 300, default: "" },
+    watchCount: { type: Number, min: 0, default: 0 },
     filename: { type: String, default: "" },
 })
 
