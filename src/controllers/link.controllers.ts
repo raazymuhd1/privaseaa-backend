@@ -5,7 +5,7 @@ import { StatusCodes } from "http-status-codes";
 
 const createLink = async(req: Request, res: Response): Promise<any> => {
     const { currentUsername } = req.params;
-    const { title, linkType, amountType, amount, desc } = req.body
+    const { title, linkType, amountType, amount, desc, watchCount } = req.body
     const file = req?.file;
     const user = await Users.findOne({username: currentUsername})
 
@@ -27,6 +27,7 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
         linkType,
         amountType,
         amount,
+        watchCount,
         description: desc,
         filename: file ? `${user?.username}-${file?.originalname}` : "",
      })
