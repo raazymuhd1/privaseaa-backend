@@ -2,7 +2,7 @@ import express from "express"
 import { fileStorage } from "../app"
 import multer, { StorageEngine } from "multer"
 import { checkingFile } from "../middlewares/filehandling.middlewares"
-import { createLink, getAllCreatedLinks, linkWatchCount, removeAllLinks } from "../controllers/link.controllers"
+import { createLink, getAllCreatedLinks, linkWatchCount, removeAllLinks, getSingleLink, retrieveFile } from "../controllers/link.controllers"
 import { checkUser } from "../middlewares/auth.middlewares"
 import asyncHandler from "express-async-handler"
 
@@ -12,6 +12,9 @@ const upload = multer({
 })
 
 router.get("/link/:currentUsername/all", checkUser, getAllCreatedLinks)
+router.get("/link/:currentUsername", checkUser, asyncHandler(getSingleLink))
+router.get("/link/:filename", asyncHandler(retrieveFile))
+
 // create link with file
 router.post("/link/:currentUsername/new", 
     checkUser, 

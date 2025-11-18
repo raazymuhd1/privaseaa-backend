@@ -9,6 +9,7 @@ export const LinksSchema = new Schema({
     description: { type: String, maxLength: 300, default: "" },
     watchCount: { type: Number, min: 0, default: 0 },
     filename: { type: String, default: "" },
+    network: { type: String, defualt: "ethereum" }
 })
 
 export const Links = model("Links", LinksSchema)

@@ -20,7 +20,7 @@ router.get("/get-user/:wallet", asyncHandler(getUser))
 router.get("/user/:username", asyncHandler(checkingUsername))
 
 // testing routes
-router.delete("/delete-users", asyncHandler(deleteUser))
+router.delete("/user/delete-users", asyncHandler(deleteUser))
 router.delete("/user/:username/delete-user", asyncHandler(deleteUserFromRedis))
 router.get("/check-pin", checkingPin)
 

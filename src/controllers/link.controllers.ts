@@ -2,10 +2,12 @@ import { Request, Response } from "express";
 import { Users } from "../models/users.model";
 import { Links } from "../models/links.model";
 import { StatusCodes } from "http-status-codes";
+import mongoose from "mongoose";
+
 
 const createLink = async(req: Request, res: Response): Promise<any> => {
     const { currentUsername } = req.params;
-    const { title, linkType, amountType, amount, desc, watchCount } = req.body
+    const { title, linkType, amountType, amount, description, watchCount } = req.body
     const file = req?.file;
     const user = await Users.findOne({username: currentUsername})
 
@@ -28,7 +30,7 @@ const createLink = async(req: Request, res: Response): Promise<any> => {
         amountType,
         amount,
         watchCount,
-        description: desc,
+        description,
         filename: file ? `${user?.username}-${file?.originalname}` : "",
      })
     console.log(`file received ${file?.originalname}`)
@@ -58,7 +60,7 @@ const linkWatchCount = async(req: Request, res: Response) => {
     const user = await Users.findOne({ username: currentUsername });
     const link = await Links.findOne({ _id: linkId }).populate("author") ;
 
-    if(user?._id != link?.author?._id) {
+    if(String(link?.author?._id) != String(user?._id)) {
         res.status(StatusCodes.NOT_FOUND).json({ msg: "user not found, can't update the link" })
         return;
     }
@@ -68,7 +70,7 @@ const linkWatchCount = async(req: Request, res: Response) => {
     })
 
     if(!updatedLink.acknowledged) {
-          res.status(StatusCodes.BAD_REQUEST).json({ msg: "watch counting failed" })
+          res.status(StatusCodes.BAD_REQUEST).json({ msg: "watch counting failed", count: link?.watchCount })
          return;
     }
     res.status(StatusCodes.OK).json({ msg: "watch counted with 1" })
@@ -87,6 +89,34 @@ const getAllCreatedLinks = async(req: Request, res: Response) => {
 
      res.status(StatusCodes.NOT_FOUND).json({ msg: "no links found for this user" })
      return;
+}
+
+
+const getSingleLink = async(req: Request, res: Response) => {
+    const { currentUsername } = req.params;
+    const { linkId } = req.query;
+     const user = await Users.findOne({ username: currentUsername })
+     const userLink = await Links.findOne({
+        $and: [
+            { author: { $eq: user?._id } },
+            { _id: linkId }
+        ]
+     })
+
+     if(userLink) {
+         res.status(StatusCodes.OK).json({ link: userLink })
+         return;
+     }
+
+     res.status(StatusCodes.NOT_FOUND).json({ msg: "no links found for this user" })
+     return;
+
+}
+
+
+const retrieveFile = async(req: Request, res: Response) => {
+      const { filename } = req.params;
+     
 }
 
 
@@ -111,4 +141,4 @@ const removeAllLinks = async(req: Request, res: Response) => {
 }
 
 
-export { createLink, getAllCreatedLinks, removeAllLinks, linkWatchCount }
+export { createLink, getAllCreatedLinks, getSingleLink, removeAllLinks, linkWatchCount, retrieveFile }

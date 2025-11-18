@@ -22,3 +22,12 @@ here im using `ts-node-dev` just to speed up the development, but for production
 **using `node-pg-migrate`**
 
  - `npm run migrate create create_users` to create a migrations
+
+
+
+ ### Stealth Payment Workflow
+
+   
+ sender -> owned recipient meta-addreses ->  generate recipient stealth address -> transfer fund -> recipient ;
+
+ recipient -> have meta-address -> check any transfer to their

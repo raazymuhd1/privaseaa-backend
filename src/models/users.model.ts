@@ -9,16 +9,36 @@ interface IUser extends Document {
   walletAddress: string;
   links: typeof LinksSchema[];
   activityTrackers: typeof ActivitySchema[];
+  metaAddresses: string;
+  viewKey: {
+     pubKey: string,
+     privKey: string,
+  },
+  spendKey: {
+     pubKey: string,
+     privKey: string,
+  }
+  // metaAddress: Buffer;
   comparePin(actualPin: string): boolean;
 }
 
-
+// SCHEMA
 export const UserSchema = new mongoose.Schema<IUser>({
     username: { type: String, required: [true, "please provide your username"], index: true, maxLength: 100, unique: true }, // this field will be the index
     pin: { type: String },
     walletAddress: { type: String, required: [true, "you must be connect it your wallet"], unique: true },
+    // metaAddress: { type: Buffer, required: [true, "meta address is required"] },
     links: [{ type: Types.ObjectId, ref: "Links" }],
-    activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }]
+    activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }],
+    metaAddresses: String,
+    viewKey: {
+       pubKey: { type: String, required: [true, "each user must have a viewing key"] },
+       privKey: { type: String, required: [true, "each user must have a viewing key"] }
+    },
+    spendKey: {
+        pubKey: { type: String, required: [true, "each user must have a spending key"] },
+        privKey: { type: String, required: [true, "each user must have a spending key"] },
+    }
 }, {
     timestamps: true,
 })
@@ -27,6 +47,7 @@ export const UserSchema = new mongoose.Schema<IUser>({
 //     console.log(`comparing pin`)
 //     return bcrypt.compareSync(actualPin, this.pin);
 // })
+// schema hooks
 
 UserSchema.methods.comparePin = function(actualPin: string) {
     console.log(`comparing pin`)
