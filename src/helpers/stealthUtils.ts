@@ -14,6 +14,13 @@ interface MetaAddresskey {
 type HexString = string;
 
 
+type StealthGenData = {
+    stealthAddress: string;
+    ephemPubkey: string;
+    viewTag: string;
+}
+
+
 class StealthMetaUtils {
 
     /**
@@ -60,14 +67,14 @@ class StealthMetaUtils {
 
 
 class StealthAddressUtils {
-    protected stealthMetaUtils;
+    private stealthMetaUtils;
 
     constructor(stealthMeta) {
         if(!stealthMeta) return
         this.stealthMetaUtils = stealthMeta;
     }
 
-    public generateStealthAddress(metaAddress: secp256k1.Bytes) {
+    public generateStealthAddress(metaAddress: secp256k1.Bytes): StealthGenData {
         //         Generate a random 32-byte entropy ephemeral private key 
         const ephemPrivKey = secp256k1.utils.randomSecretKey()
         // Derive the ephemeral public key from 
@@ -101,9 +108,11 @@ class StealthAddressUtils {
             stealthPubkey
         )
 
-        console.log(`stealth address`);
-        console.log(`viewTag ${viewTag}`);
-        console.log(`ephemeral pubkey 0x${stealthMeta.toHex(ephemPubKey)}`);
+        return {
+            stealthAddress: stealthAddr,
+            ephemPubkey: this.stealthMetaUtils?.toHex(ephemPubKey),
+            viewTag
+        }
     }
 
     
@@ -141,28 +150,30 @@ class StealthAddressUtils {
         return result;
     }
     
-    public generateStealthPrivateKey() {
-        
+    public computeStealthKey(
+        stealthAddress: string,
+        ephemPubKey: secp256k1.Bytes,
+        viewPrivKey: secp256k1.Bytes,
+        spendPrivKey: secp256k1.Bytes 
+    ): string {
+        const sharedSecret = secp256k1.getSharedSecret(viewPrivKey, ephemPubKey, true)
+        const hashedSecret = keccak_256(sharedSecret)
+        const stealthPrivKey = this.addPublicKeys(this.stealthMetaUtils?.toHex(spendPrivKey), this.stealthMetaUtils?.toHex(hashedSecret))
+        return this.stealthMetaUtils?.toHex(stealthPrivKey)
     }
 
     protected addPublicKeys(pubkey1: string, pubkey2: string): secp256k1.Bytes {
         const point1 = secp256k1.Point.fromHex(pubkey1)
         const point2 = secp256k1.Point.fromHex(pubkey2)
-        console.log('pubkey1', pubkey1);
         return point1.add(point2).toBytes(true)
     }
 
     protected pubkeyToAddress(publicKey: secp256k1.Bytes): string {
         const noChecksumAddr = ethers.hexlify(publicKey)
         const stealthAddr = ethers.computeAddress(noChecksumAddr)
-        console.log(`stealth address ${ stealthAddr }`);
         const returnVal = stealthAddr ? stealthAddr : ""
         
         return returnVal
-    }
-
-    protected toAddress() {
-
     }
 
 
@@ -176,6 +187,7 @@ const spendKeys = StealthMetaUtils.generateKeyPairs()
 const metaAddr = StealthMetaUtils.generateMetaAddress(spendKeys.pubKey, viewKeys.pubKey) 
 const stealthAddr = stealtAddrUtils.generateStealthAddress(metaAddr);
 
+console.log(`stealth address ${stealthAddr.stealthAddress}`);
 
 export {
     StealthAddressUtils,
