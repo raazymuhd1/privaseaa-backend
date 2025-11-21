@@ -9,7 +9,7 @@ interface IUser extends Document {
   walletAddress: string;
   links: typeof LinksSchema[];
   activityTrackers: typeof ActivitySchema[];
-  metaAddresses: string;
+  metaAddress: string;
   viewKey: {
      pubKey: string,
      privKey: string,

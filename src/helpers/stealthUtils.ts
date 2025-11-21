@@ -3,6 +3,7 @@ import { keccak_256 } from "@noble/hashes/sha3.js"
 import { ethers } from "ethers";
 import { Stealth } from "../types";
 
+
 class StealthMetaUtils implements Stealth.IStealthMeta {
 
     /**
@@ -161,15 +162,6 @@ class StealthAddressUtils {
 
 }
 
-
-const stealthMeta = new StealthMetaUtils()
-const stealtAddrUtils = new StealthAddressUtils(stealthMeta)
-const viewKeys = stealthMeta.generateKeyPairs()
-const spendKeys = stealthMeta.generateKeyPairs()
-const metaAddr = stealthMeta.generateMetaAddress(spendKeys.pubKey, viewKeys.pubKey) 
-const stealthAddr = stealtAddrUtils.generateStealthAddress(metaAddr);
-
-console.log(`stealth address ${stealthAddr.stealthAddress}`);
 
 export {
     StealthAddressUtils,

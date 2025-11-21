@@ -13,8 +13,6 @@ namespace Stealth {
         privKey: secp256k1.Bytes
     }
     
-    // / <reference path="" />
-    
     export interface MetaAddresskey {
         spendPubKey: secp256k1.Bytes;
         viewPubKey: secp256k1.Bytes

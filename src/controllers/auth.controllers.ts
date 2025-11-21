@@ -4,6 +4,7 @@ import { StatusCodes } from "http-status-codes";
 import { redisClient } from "../app";
 import { flushCachedData } from "../helpers";
 import { Links } from "../models/links.model";
+import { StealthAddressUtils, StealthMetaUtils } from "../helpers/stealthUtils";
 
 /**
  * @dev setup a username
@@ -14,13 +15,27 @@ import { Links } from "../models/links.model";
  */
 const setupUsername = async(req: Request, res: Response) => {
     const { username, walletAddress } = req.body;
+    const stealthMetaUtils = new StealthMetaUtils()
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
         if(!username || !walletAddress) {
             res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required fields" })
             return;
         }
 
-        const newUser = new Users({ username, walletAddress })
+        const viewKeys = stealthMetaUtils.generateKeyPairs()
+        const spendKeys = stealthMetaUtils.generateKeyPairs()
+        const metaAddress = stealthMetaUtils.generateMetaAddress(spendKeys.pubKey, viewKeys.pubKey)
+        const newUser = new Users({ username, walletAddress, 
+        metaAddress,
+        viewKey: {
+            pubKey: viewKeys.pubKey,
+            privKey: viewKeys.privKey
+        },
+        spendKey: {
+            pubKey: spendKeys.pubKey,
+            privKey: spendKeys.privKey
+        } 
+        })
 
         if(newUser.isNew) {
             flushCachedData("new", "",newUser?.username as string)
