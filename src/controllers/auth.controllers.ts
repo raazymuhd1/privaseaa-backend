@@ -3,8 +3,25 @@ import { Users } from "../models/users.model"
 import { StatusCodes } from "http-status-codes";
 import { redisClient } from "../app";
 import { flushCachedData } from "../helpers";
-import { Links } from "../models/links.model";
 import { StealthAddressUtils, StealthMetaUtils } from "../helpers/stealthUtils";
+import * as secp256k1 from "@noble/secp256k1"
+
+const stealthMetaUtils = new StealthMetaUtils()
+
+const newStealthAddress = async(req: Request, res: Response) => {
+    const { userWallet } = req.params;
+    const user = await Users.findOne({ walletAddress: userWallet });
+    const stealthAddressUtils = new StealthAddressUtils(stealthMetaUtils)
+    const stealthAddr = stealthAddressUtils.generateStealthAddress(user?.metaAddress as secp256k1.Bytes)
+    
+    if(stealthAddr) {
+        res.status(StatusCodes.OK).json({ stealthAddr })
+        return;
+    } else {
+        res.status(StatusCodes.NO_CONTENT).json({ msg: "stealth address creation failed" })
+        return;
+    }
+}
 
 /**
  * @dev setup a username
@@ -15,7 +32,6 @@ import { StealthAddressUtils, StealthMetaUtils } from "../helpers/stealthUtils";
  */
 const setupUsername = async(req: Request, res: Response) => {
     const { username, walletAddress } = req.body;
-    const stealthMetaUtils = new StealthMetaUtils()
     // im using 'express-async-handler' for async error handling, so theres no need to wrap in try/catch and pass into next() or with promises
         if(!username || !walletAddress) {
             res.status(StatusCodes.BAD_REQUEST).json({ msg: "missing required fields" })
@@ -189,6 +205,7 @@ async function checkingUsername(req: Request, res: Response, next: NextFunction)
 
 
 export { 
+    newStealthAddress,
     setupUsername, 
     setupPin, updateUsername, 
     getUser, deleteUser, checkingPin, checkingUsername, deleteUserFromRedis,

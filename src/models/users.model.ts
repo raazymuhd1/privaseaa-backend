@@ -2,6 +2,7 @@ import mongoose, { model, Document, Types } from "mongoose"
 import { ActivitySchema } from "./activityTracker.model"
 import { LinksSchema } from "./links.model"
 import bcrypt from "bcryptjs"
+import * as secp256k1 from "@noble/secp256k1"
 
 interface IUser extends Document {
   username: string;
@@ -9,16 +10,15 @@ interface IUser extends Document {
   walletAddress: string;
   links: typeof LinksSchema[];
   activityTrackers: typeof ActivitySchema[];
-  metaAddress: string;
+  metaAddress: secp256k1.Bytes;
   viewKey: {
-     pubKey: string,
-     privKey: string,
+     pubKey: secp256k1.Bytes,
+     privKey: secp256k1.Bytes,
   },
   spendKey: {
-     pubKey: string,
-     privKey: string,
+     pubKey: secp256k1.Bytes,
+     privKey: secp256k1.Bytes,
   }
-  // metaAddress: Buffer;
   comparePin(actualPin: string): boolean;
 }
 
@@ -30,14 +30,14 @@ export const UserSchema = new mongoose.Schema<IUser>({
     // metaAddress: { type: Buffer, required: [true, "meta address is required"] },
     links: [{ type: Types.ObjectId, ref: "Links" }],
     activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }],
-    metaAddresses: String,
+    metaAddress: { type: Uint8Array } ,
     viewKey: {
-       pubKey: { type: String, required: [true, "each user must have a viewing key"] },
-       privKey: { type: String, required: [true, "each user must have a viewing key"] }
+       pubKey: { type: Uint8Array, required: [true, "each user must have a viewing key"] },
+       privKey: { type: Uint8Array, required: [true, "each user must have a viewing key"] }
     },
     spendKey: {
-        pubKey: { type: String, required: [true, "each user must have a spending key"] },
-        privKey: { type: String, required: [true, "each user must have a spending key"] },
+        pubKey: { type: Uint8Array, required: [true, "each user must have a spending key"] },
+        privKey: { type: Uint8Array, required: [true, "each user must have a spending key"] },
     }
 }, {
     timestamps: true,
