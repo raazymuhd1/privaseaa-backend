@@ -1,43 +1,15 @@
 import * as secp256k1 from "@noble/secp256k1"
 import { keccak_256 } from "@noble/hashes/sha3.js"
 import { ethers } from "ethers";
-interface IKeypair {
-    pubKey: secp256k1.Bytes;
-    privKey: secp256k1.Bytes
-}
+import { Stealth } from "../types";
 
-// / <reference path="" />
-
-interface MetaAddresskey {
-    spendPubKey: secp256k1.Bytes;
-    viewPubKey: secp256k1.Bytes
-}
-
-type HexString = string;
-
-
-type StealthGenData = {
-    stealthAddress: string;
-    ephemPubkey: string;
-    viewTag: string;
-}
-
-
-interface IStealthMeta {
-    generateKeyPairs(): IKeypair;
-    generateMetaAddress(spendPubkey: secp256k1.Bytes, viewPubkey: secp256k1.Bytes): secp256k1.Bytes;
-    parseMetaAddresses(metaAddress: secp256k1.Bytes): MetaAddresskey | undefined;
-    toHex(bytes: secp256k1.Bytes): HexString;
-}
-
-
-class StealthMetaUtils implements IStealthMeta {
+class StealthMetaUtils implements Stealth.IStealthMeta {
 
     /**
      * @dev generate random keypairs for spending | viewing | ephemeral keys
      * @returns IKeypair = any keypair
      */
-    public generateKeyPairs(): IKeypair {
+    public generateKeyPairs(): Stealth.IKeypair {
         const privKey = secp256k1.utils.randomSecretKey();
         const pubKey = secp256k1.getPublicKey(privKey);
 
@@ -55,7 +27,7 @@ class StealthMetaUtils implements IStealthMeta {
     }
 
 
-    public parseMetaAddresses(metaAddress: secp256k1.Bytes): MetaAddresskey | undefined {
+    public parseMetaAddresses(metaAddress: secp256k1.Bytes): Stealth.MetaAddresskey | undefined {
         if(!metaAddress) return;
         const spendPubkey = metaAddress.slice(0, 33);
         const viewPubkey = metaAddress.slice(33, 66)
@@ -66,8 +38,8 @@ class StealthMetaUtils implements IStealthMeta {
         }
     }
 
-    public toHex(bytes: secp256k1.Bytes): HexString {
-        const strOfKey: HexString = Array.from(bytes)
+    public toHex(bytes: secp256k1.Bytes): Stealth.HexString {
+        const strOfKey: Stealth.HexString = Array.from(bytes)
         .map(b => b.toString(16).padStart(2, "0"))
         .join('')
         return strOfKey
@@ -79,19 +51,19 @@ class StealthMetaUtils implements IStealthMeta {
 class StealthAddressUtils {
     private stealthMetaUtils;
 
-    constructor(stealthMeta: IStealthMeta) {
+    constructor(stealthMeta: Stealth.IStealthMeta) {
         if(!stealthMeta) return
         this.stealthMetaUtils = stealthMeta;
     }
 
-    public generateStealthAddress(metaAddress: secp256k1.Bytes): StealthGenData {
+    public generateStealthAddress(metaAddress: secp256k1.Bytes): Stealth.StealthGenData {
         //         Generate a random 32-byte entropy ephemeral private key 
         const ephemPrivKey = secp256k1.utils.randomSecretKey()
         // Derive the ephemeral public key from 
         const ephemPubKey = secp256k1.getPublicKey(ephemPrivKey)
         // const stealthMetaUtils = new StealthMetaUtils()
         // Parse the spending and viewing public keys, from the stealth meta-address.
-        const { spendPubKey, viewPubKey } = (this.stealthMetaUtils?.parseMetaAddresses(metaAddress)) as MetaAddresskey;
+        const { spendPubKey, viewPubKey } = (this.stealthMetaUtils?.parseMetaAddresses(metaAddress)) as Stealth.MetaAddresskey;
         // A shared secret is computed as 
         const sharedSecret = secp256k1.getSharedSecret(
             ephemPrivKey,
