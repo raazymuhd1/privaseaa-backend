@@ -6,6 +6,8 @@ interface IKeypair {
     privKey: secp256k1.Bytes
 }
 
+// / <reference path="" />
+
 interface MetaAddresskey {
     spendPubKey: secp256k1.Bytes;
     viewPubKey: secp256k1.Bytes
@@ -21,13 +23,21 @@ type StealthGenData = {
 }
 
 
-class StealthMetaUtils {
+interface IStealthMeta {
+    generateKeyPairs(): IKeypair;
+    generateMetaAddress(spendPubkey: secp256k1.Bytes, viewPubkey: secp256k1.Bytes): secp256k1.Bytes;
+    parseMetaAddresses(metaAddress: secp256k1.Bytes): MetaAddresskey | undefined;
+    toHex(bytes: secp256k1.Bytes): HexString;
+}
+
+
+class StealthMetaUtils implements IStealthMeta {
 
     /**
      * @dev generate random keypairs for spending | viewing | ephemeral keys
      * @returns IKeypair = any keypair
      */
-    public static generateKeyPairs(): IKeypair {
+    public generateKeyPairs(): IKeypair {
         const privKey = secp256k1.utils.randomSecretKey();
         const pubKey = secp256k1.getPublicKey(privKey);
 
@@ -37,7 +47,7 @@ class StealthMetaUtils {
         }
     }
 
-    public static generateMetaAddress(spendPubkey: secp256k1.Bytes, viewPubkey: secp256k1.Bytes): Uint8Array {
+    public generateMetaAddress(spendPubkey: secp256k1.Bytes, viewPubkey: secp256k1.Bytes): Uint8Array {
         const metaAddresses = new Uint8Array(66);
         metaAddresses.set(spendPubkey, 0)
         metaAddresses.set(viewPubkey, 33)
@@ -69,7 +79,7 @@ class StealthMetaUtils {
 class StealthAddressUtils {
     private stealthMetaUtils;
 
-    constructor(stealthMeta) {
+    constructor(stealthMeta: IStealthMeta) {
         if(!stealthMeta) return
         this.stealthMetaUtils = stealthMeta;
     }
@@ -100,8 +110,8 @@ class StealthAddressUtils {
         const stealthMeta = new StealthMetaUtils()
         // The recipient’s stealth public key is computed as 
         const stealthPubkey = this.addPublicKeys(
-            this.stealthMetaUtils?.toHex(spendPubKey),
-            this.stealthMetaUtils?.toHex(multipliedHashedSecret)
+            this.stealthMetaUtils?.toHex(spendPubKey) as string,
+            this.stealthMetaUtils?.toHex(multipliedHashedSecret) as string
         )
         // The recipient’s stealth address 
         const stealthAddr = this.pubkeyToAddress(
@@ -110,7 +120,7 @@ class StealthAddressUtils {
 
         return {
             stealthAddress: stealthAddr,
-            ephemPubkey: this.stealthMetaUtils?.toHex(ephemPubKey),
+            ephemPubkey: String(this.stealthMetaUtils?.toHex(ephemPubKey)),
             viewTag
         }
     }
@@ -138,8 +148,8 @@ class StealthAddressUtils {
             true
         )
        const stealthPubkey = this.addPublicKeys(
-            this.stealthMetaUtils.toHex(spendPubKey),
-            this.stealthMetaUtils.toHex(multipliedHashedSecret)
+            String(this.stealthMetaUtils?.toHex(spendPubKey)),
+            String(this.stealthMetaUtils?.toHex(multipliedHashedSecret))
         )
         // The recipient’s stealth address 
         const stealthAddr = this.pubkeyToAddress(
@@ -158,8 +168,8 @@ class StealthAddressUtils {
     ): string {
         const sharedSecret = secp256k1.getSharedSecret(viewPrivKey, ephemPubKey, true)
         const hashedSecret = keccak_256(sharedSecret)
-        const stealthPrivKey = this.addPublicKeys(this.stealthMetaUtils?.toHex(spendPrivKey), this.stealthMetaUtils?.toHex(hashedSecret))
-        return this.stealthMetaUtils?.toHex(stealthPrivKey)
+        const stealthPrivKey = this.addPublicKeys(String(this.stealthMetaUtils?.toHex(spendPrivKey)), String(this.stealthMetaUtils?.toHex(hashedSecret)))
+        return String(this.stealthMetaUtils?.toHex(stealthPrivKey))
     }
 
     protected addPublicKeys(pubkey1: string, pubkey2: string): secp256k1.Bytes {
@@ -182,9 +192,9 @@ class StealthAddressUtils {
 
 const stealthMeta = new StealthMetaUtils()
 const stealtAddrUtils = new StealthAddressUtils(stealthMeta)
-const viewKeys = StealthMetaUtils.generateKeyPairs()
-const spendKeys = StealthMetaUtils.generateKeyPairs()
-const metaAddr = StealthMetaUtils.generateMetaAddress(spendKeys.pubKey, viewKeys.pubKey) 
+const viewKeys = stealthMeta.generateKeyPairs()
+const spendKeys = stealthMeta.generateKeyPairs()
+const metaAddr = stealthMeta.generateMetaAddress(spendKeys.pubKey, viewKeys.pubKey) 
 const stealthAddr = stealtAddrUtils.generateStealthAddress(metaAddr);
 
 console.log(`stealth address ${stealthAddr.stealthAddress}`);
