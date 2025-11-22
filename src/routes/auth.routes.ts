@@ -1,5 +1,5 @@
 import express from "express"
-import { setupUsername, setupPin, getUser, deleteUser, checkingPin, updateUsername, checkingUsername, signinWithPin, deleteUserFromRedis } from "../controllers/auth.controllers";
+import { setupUsername, setupPin, getUser, deleteUser, checkingPin, updateUsername, checkingUsername, signinWithPin, deleteUserFromRedis, newStealthAddress } from "../controllers/auth.controllers";
 import asyncHandler from "express-async-handler"
 import { checkUser, checkingUsernameAvailability, rateLimitRedis } from "../middlewares/auth.middlewares"
 
@@ -12,10 +12,14 @@ router.post("/user/set-username",
 )
 router.post('/user/:currentUsername', checkUser, signinWithPin)
 
+
+
 router.put("/user/:currentUsername", checkUser, checkingUsernameAvailability, asyncHandler(updateUsername))
 
 router.put("/user/:currentUsername/set-pin", checkUser, asyncHandler(setupPin))
 
+// getting new stealth address
+router.get("/user/stealth-address", asyncHandler(newStealthAddress))
 router.get("/get-user/:wallet", asyncHandler(getUser))
 router.get("/user/:username", asyncHandler(checkingUsername))
 

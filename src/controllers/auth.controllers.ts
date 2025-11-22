@@ -15,10 +15,10 @@ const newStealthAddress = async(req: Request, res: Response) => {
     const stealthAddr = stealthAddressUtils.generateStealthAddress(user?.metaAddress as secp256k1.Bytes)
     
     if(stealthAddr) {
-        res.status(StatusCodes.OK).json({ stealthAddr })
+        res.status(StatusCodes.OK).json({ data: stealthAddr, msg: "stealth address created" })
         return;
     } else {
-        res.status(StatusCodes.NO_CONTENT).json({ msg: "stealth address creation failed" })
+        res.status(StatusCodes.NO_CONTENT).json({ data: null, msg: "stealth address creation failed" })
         return;
     }
 }
