@@ -30,14 +30,14 @@ export const UserSchema = new mongoose.Schema<IUser>({
     // metaAddress: { type: Buffer, required: [true, "meta address is required"] },
     links: [{ type: Types.ObjectId, ref: "Links" }],
     activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }],
-    metaAddress: { type: Uint8Array } ,
+    metaAddress: { type: Buffer } ,
     viewKey: {
-       pubKey: { type: Uint8Array, required: [true, "each user must have a viewing key"] },
-       privKey: { type: Uint8Array, required: [true, "each user must have a viewing key"] }
+       pubKey: { type: Buffer, required: [true, "each user must have a viewing key"] },
+       privKey: { type: Buffer, required: [true, "each user must have a viewing key"] }
     },
     spendKey: {
-        pubKey: { type: Uint8Array, required: [true, "each user must have a spending key"] },
-        privKey: { type: Uint8Array, required: [true, "each user must have a spending key"] },
+        pubKey: { type: Buffer, required: [true, "each user must have a spending key"] },
+        privKey: { type: Buffer, required: [true, "each user must have a spending key"] },
     }
 }, {
     timestamps: true,

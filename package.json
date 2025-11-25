@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "ts-node-dev --respawn --transpile-only src/helpers/stealthUtils.ts",
+    "start": "ts-node-dev --respawn --transpile-only src/app.ts",
     "migrate": "node-pg-migrate create create_users",
     "migrate:up": "node-pg-migrate up",
     "migrate:down": "node-pg-migrate down"

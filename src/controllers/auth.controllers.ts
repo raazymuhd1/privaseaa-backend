@@ -6,11 +6,12 @@ import { flushCachedData } from "../helpers";
 import { StealthAddressUtils, StealthMetaUtils } from "../helpers/stealthUtils";
 import * as secp256k1 from "@noble/secp256k1"
 
+// initialize a stealthMeta class
 const stealthMetaUtils = new StealthMetaUtils()
 
 const newStealthAddress = async(req: Request, res: Response) => {
-    const { userWallet } = req.params;
-    const user = await Users.findOne({ walletAddress: userWallet });
+    const { wallet } = req.params;
+    const user = await Users.findOne({ walletAddress: wallet });
     const stealthAddressUtils = new StealthAddressUtils(stealthMetaUtils)
     const stealthAddr = stealthAddressUtils.generateStealthAddress(user?.metaAddress as secp256k1.Bytes)
     
@@ -18,7 +19,7 @@ const newStealthAddress = async(req: Request, res: Response) => {
         res.status(StatusCodes.OK).json({ data: stealthAddr, msg: "stealth address created" })
         return;
     } else {
-        res.status(StatusCodes.NO_CONTENT).json({ data: null, msg: "stealth address creation failed" })
+        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ data: null, msg: "stealth address creation failed" })
         return;
     }
 }
@@ -41,15 +42,22 @@ const setupUsername = async(req: Request, res: Response) => {
         const viewKeys = stealthMetaUtils.generateKeyPairs()
         const spendKeys = stealthMetaUtils.generateKeyPairs()
         const metaAddress = stealthMetaUtils.generateMetaAddress(spendKeys.pubKey, viewKeys.pubKey)
+        const metaAddrToString = stealthMetaUtils.toHex(metaAddress);
+        // const viewPubkeyStr = stealthMetaUtils.toHex(viewKeys.pubKey);
+        // const parsedMeta = stealthMetaUtils.parseMetaAddresses(metaAddress)
+
+        // console.log(`viewPubkey ${viewPubkeyStr}`);
+        // console.log(`parsed meta address ${stealthMetaUtils.toHex(parsedMeta?.spendPubKey as secp256k1.Bytes)}`);
+
         const newUser = new Users({ username, walletAddress, 
-        metaAddress,
+        metaAddress: Buffer.from(metaAddress),
         viewKey: {
-            pubKey: viewKeys.pubKey,
-            privKey: viewKeys.privKey
+            pubKey: Buffer.from(viewKeys.pubKey),
+            privKey: Buffer.from(viewKeys.privKey)
         },
         spendKey: {
-            pubKey: spendKeys.pubKey,
-            privKey: spendKeys.privKey
+            pubKey: Buffer.from(spendKeys.pubKey),
+            privKey: Buffer.from(spendKeys.privKey)
         } 
         })
 
@@ -57,11 +65,11 @@ const setupUsername = async(req: Request, res: Response) => {
             flushCachedData("new", "",newUser?.username as string)
             await newUser.save()
             console.log(`new username cached`)
-            res.status(200).json({ user: newUser, msg: "username created" })
+            res.status(StatusCodes.OK).json({ user: newUser, msg: "username created", extraData: metaAddrToString })
             return;
         }
 
-        res.status(StatusCodes.BAD_REQUEST).json({ msg: "no username available, it has been taken" })
+        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ msg: "no username available, it has been taken" })
         return;
 }
 

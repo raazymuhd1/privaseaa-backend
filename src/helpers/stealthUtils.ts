@@ -3,7 +3,6 @@ import { keccak_256 } from "@noble/hashes/sha3.js"
 import { ethers } from "ethers";
 import { Stealth } from "../types";
 
-
 class StealthMetaUtils implements Stealth.IStealthMeta {
 
     /**
@@ -12,7 +11,7 @@ class StealthMetaUtils implements Stealth.IStealthMeta {
      */
     public generateKeyPairs(): Stealth.IKeypair {
         const privKey = secp256k1.utils.randomSecretKey();
-        const pubKey = secp256k1.getPublicKey(privKey);
+        const pubKey = secp256k1.getPublicKey(privKey, true);
 
         return {
             privKey,
@@ -61,14 +60,14 @@ class StealthAddressUtils {
         //         Generate a random 32-byte entropy ephemeral private key 
         const ephemPrivKey = secp256k1.utils.randomSecretKey()
         // Derive the ephemeral public key from 
-        const ephemPubKey = secp256k1.getPublicKey(ephemPrivKey)
+        const ephemPubKey = secp256k1.getPublicKey(ephemPrivKey, true)
         // const stealthMetaUtils = new StealthMetaUtils()
         // Parse the spending and viewing public keys, from the stealth meta-address.
-        const { spendPubKey, viewPubKey } = (this.stealthMetaUtils?.parseMetaAddresses(metaAddress)) as Stealth.MetaAddresskey;
+        const parsedMetaAddress = (this.stealthMetaUtils?.parseMetaAddresses(metaAddress)) as Stealth.MetaAddresskey;
         // A shared secret is computed as 
         const sharedSecret = secp256k1.getSharedSecret(
             ephemPrivKey,
-            viewPubKey,
+            parsedMetaAddress?.viewPubKey,
             true
         )
         // The secret is hashed 
@@ -79,11 +78,10 @@ class StealthAddressUtils {
             hashedSecret,
             true
         )
-        const viewTag = ethers.dataSlice(sharedSecret, 0, 1)
-        const stealthMeta = new StealthMetaUtils()
+        const viewTag = ethers.dataSlice(hashedSecret, 0, 1)
         // The recipient’s stealth public key is computed as 
         const stealthPubkey = this.addPublicKeys(
-            this.stealthMetaUtils?.toHex(spendPubKey) as string,
+            this.stealthMetaUtils?.toHex(parsedMetaAddress?.spendPubKey) as string,
             this.stealthMetaUtils?.toHex(multipliedHashedSecret) as string
         )
         // The recipient’s stealth address 
