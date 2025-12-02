@@ -9,9 +9,14 @@ import * as secp256k1 from "@noble/secp256k1"
 // initialize a stealthMeta class
 const stealthMetaUtils = new StealthMetaUtils()
 
+/**
+ * @dev generate new stealth address for each recipient
+ * @param req - request
+ * @param res - response 
+ */
 const newStealthAddress = async(req: Request, res: Response) => {
-    const { wallet } = req.params;
-    const user = await Users.findOne({ walletAddress: wallet });
+    const { username } = req.params;
+    const user = await Users.findOne({ username });
     const stealthAddressUtils = new StealthAddressUtils(stealthMetaUtils)
     const stealthAddr = stealthAddressUtils.generateStealthAddress(user?.metaAddress as secp256k1.Bytes)
     
@@ -146,8 +151,6 @@ const getUser = async(req: Request, res: Response) => {
       const user = await Users.findOne({ walletAddress: wallet })
     //   const client = await redisClient;
     //   const cachedUser = await client?.sRandMember(`user:${username}`) 
-
-    console.log(`user ${user}`)
       
       if(user) {
         res.status(StatusCodes.OK).json({ user })

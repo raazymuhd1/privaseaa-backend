@@ -19,21 +19,38 @@ dotenv.config()
 const app = express()
 const PORT = process.env.PORT;
 const httpServer = createServer(app);
-
+// gridFs init
 export const fileStorage = gridStorage(); 
-export const io = new Server(httpServer)
+// socketIo init
+export const socketIo = new Server(httpServer, {
+    cors: {
+        origin: process.env.CLIENT_DOMAIN,
+        methods: ["GET", "POST"]
+    }
+})
+
+socketIo.on("connect", () => {
+    console.log(`socket connected`);
+
+    socketIo.on("notify", (data) => {
+        console.log(`data from client ${data}`);
+    })
+})
+
+// redis init
 export const redisClient = redisConnection().then(client => client)
 
 app.use(cors({
-    origin: `http://localhost:5173`,
+    origin: process.env.CLIENT_DOMAIN,
     optionsSuccessStatus: 200
 }))
-// need a json parser here
+
+// db connection
 dbConnect()
 app.use(express.json())
 // logging
 app.use(morgan(":method :url :status :response-time ms'"))
-// db connection
+
 // ALL ROUTES
 app.use("/api", authRoutes)
 app.use("/api", linkRoutes)

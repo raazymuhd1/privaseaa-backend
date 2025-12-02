@@ -18,7 +18,7 @@ router.put("/user/:currentUsername", checkUser, checkingUsernameAvailability, as
 router.put("/user/:currentUsername/set-pin", checkUser, asyncHandler(setupPin))
 
 // getting new stealth address
-router.get("/user/:wallet/stealth-address", asyncHandler(newStealthAddress))
+router.get("/user/:username/stealth-address", asyncHandler(newStealthAddress))
 router.get("/get-user/:wallet", asyncHandler(getUser))
 router.get("/user/:username", asyncHandler(checkingUsername))
 
