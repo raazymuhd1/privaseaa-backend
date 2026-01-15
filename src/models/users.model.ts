@@ -44,6 +44,15 @@ export const UserSchema = new mongoose.Schema<IUser>({
     spendKey: {
         pubKey: { type: Buffer, required: [true, "each user must have a spending key"] },
         privKey: { type: Buffer, required: [true, "each user must have a spending key"] },
+    },
+    stealthAddresses: {
+        type: [String],
+        unique: true,
+        default: []
+    },
+    balances: {
+      tokenAddress: String,
+      balance: String
     }
 }, {
     timestamps: true,

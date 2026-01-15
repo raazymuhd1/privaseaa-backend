@@ -32,6 +32,11 @@ const newStealthAddress = async(req: Request, res: Response) => {
 async function checkingStealthAddress(req: Request, res: Response) {
     const { stealthAddr, ephemPubKey, viewPrivKey, spendPubKey, viewTag } = req.body;
 
+    if(!(stealthAddr || ephemPubKey || viewPrivKey || spendPubKey || viewTag)) {
+        res.status(StatusCodes.BAD_REQUEST).json({ data: null, msg: "missing required data" })
+        return;
+    }
+
     const result = stealthAddressUtils.checkStealthAddress(
         stealthAddr,
         ephemPubKey,
@@ -42,6 +47,37 @@ async function checkingStealthAddress(req: Request, res: Response) {
 
     res.status(StatusCodes.OK).json({ data: result, msg: "check completed" })
     return
+}
+
+async function trackingBalances(req: Request, res: Response) {
+    const { stealthAddr, tokenAddress, balance } = req.body;
+    const { username } = req.params;
+
+    if(!(stealthAddr || tokenAddress || balance || username)) {
+        res.status(StatusCodes.BAD_REQUEST).json({ data: null, msg: "missing required data" })
+        return
+    }
+
+    const user = await Users.findOneAndUpdate({ username }, {
+        $push: {
+            stealthAddresses: [stealthAddr]
+        },
+        $set: {
+            balances: {
+                tokenAddress,
+                balance
+            }
+        }
+    })
+
+    if(!user?.isModified) {
+        res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ data: null, msg: "user balance data are not updated" })
+        return;
+    } 
+
+     res.status(StatusCodes.OK).json({ data: { stealthAddr, tokenAddress, balance }, msg: "user balance data are updated" })
+     return;
+
 }
 
 /**
@@ -233,6 +269,7 @@ async function checkingUsername(req: Request, res: Response, next: NextFunction)
 export { 
     newStealthAddress,
     checkingStealthAddress,
+    trackingBalances,
     setupUsername, 
     setupPin, updateUsername, 
     getUser, deleteUser, checkingPin, checkingUsername, deleteUserFromRedis,
