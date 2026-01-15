@@ -4,6 +4,11 @@ import { LinksSchema } from "./links.model"
 import bcrypt from "bcryptjs"
 import * as secp256k1 from "@noble/secp256k1"
 
+interface Balances {
+  tokenAddress: `0x${string}`;
+  balance: string;
+}
+
 interface IUser extends Document {
   username: string;
   pin: string;
@@ -18,7 +23,9 @@ interface IUser extends Document {
   spendKey: {
      pubKey: secp256k1.Bytes,
      privKey: secp256k1.Bytes,
-  }
+  };
+  stealthAddresses?: string[];
+  balances?: Balances;
   comparePin(actualPin: string): boolean;
 }
 
@@ -27,10 +34,9 @@ export const UserSchema = new mongoose.Schema<IUser>({
     username: { type: String, required: [true, "please provide your username"], index: true, maxLength: 100, unique: true }, // this field will be the index
     pin: { type: String },
     walletAddress: { type: String, required: [true, "you must be connect it your wallet"], unique: true },
-    // metaAddress: { type: Buffer, required: [true, "meta address is required"] },
     links: [{ type: Types.ObjectId, ref: "Links" }],
     activityTrackers: [{ type: Types.ObjectId, ref: "ActivityTrackers" }],
-    metaAddress: { type: Buffer } ,
+    metaAddress: { type: Buffer, required: [true, "meta address is required"] },
     viewKey: {
        pubKey: { type: Buffer, required: [true, "each user must have a viewing key"] },
        privKey: { type: Buffer, required: [true, "each user must have a viewing key"] }
