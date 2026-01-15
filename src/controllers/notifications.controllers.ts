@@ -2,10 +2,15 @@ import { Request, Response } from "express";
 import { socketIo } from "../app";
 import { StatusCodes } from "http-status-codes";
 
+/**
+ * @dev payment notifications - real-time notifications
+ * @param req - request
+ * @param res - response
+ */
 const notifyPayment = async(req: Request, res: Response) => {
      const { txHash } = req.body;
 
-     socketIo.on("connect", () => {
+     socketIo.on("connection", () => {
         console.log(`connected`);
         socketIo.on("notify", (data) => {
             if(data) {

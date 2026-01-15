@@ -6,6 +6,7 @@ import morgan from "morgan"
 // routes
 import authRoutes from "./routes/auth.routes"
 import linkRoutes from "./routes/createLink.routes"
+import notifRoutes from "./routes/notifications.routes"
 // db
 import { dbConnect } from "./dbConnect"
 import { createServer } from "http";
@@ -29,11 +30,9 @@ export const socketIo = new Server(httpServer, {
     }
 })
 
-socketIo.on("connect", () => {
-    console.log(`socket connected`);
-
-    socketIo.on("notify", (data) => {
-        console.log(`data from client ${data}`);
+socketIo.on("connection", (socket) => {
+    socket.on("notify", (data) => {
+        console.log(`socket data ${data}`);
     })
 })
 
@@ -54,6 +53,8 @@ app.use(morgan(":method :url :status :response-time ms'"))
 // ALL ROUTES
 app.use("/api", authRoutes)
 app.use("/api", linkRoutes)
+app.use("/api", notifRoutes)
+
 // custom error handler
 app.use(globalErrorHandling)
 

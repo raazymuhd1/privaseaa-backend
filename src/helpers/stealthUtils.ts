@@ -99,9 +99,9 @@ class StealthAddressUtils {
     
     public checkStealthAddress(
         stealthAddress: string,
-        ephemPubKey: secp256k1.Bytes,
-        viewPrivKey: secp256k1.Bytes,
-        spendPubKey: secp256k1.Bytes,
+        ephemPubKey: secp256k1.Bytes, // ephemeral key from stealth address generation
+        viewPrivKey: secp256k1.Bytes, // viewing private key
+        spendPubKey: secp256k1.Bytes, // spending public key
         viewTag: string
     ): boolean {
         const sharedSecret = secp256k1.getSharedSecret(

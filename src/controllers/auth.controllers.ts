@@ -8,6 +8,7 @@ import * as secp256k1 from "@noble/secp256k1"
 
 // initialize a stealthMeta class
 const stealthMetaUtils = new StealthMetaUtils()
+const stealthAddressUtils = new StealthAddressUtils(stealthMetaUtils)
 
 /**
  * @dev generate new stealth address for each recipient
@@ -17,16 +18,30 @@ const stealthMetaUtils = new StealthMetaUtils()
 const newStealthAddress = async(req: Request, res: Response) => {
     const { username } = req.params;
     const user = await Users.findOne({ username });
-    const stealthAddressUtils = new StealthAddressUtils(stealthMetaUtils)
-    const stealthAddr = stealthAddressUtils.generateStealthAddress(user?.metaAddress as secp256k1.Bytes)
+    const stealthData = stealthAddressUtils.generateStealthAddress(user?.metaAddress as secp256k1.Bytes)
     
-    if(stealthAddr) {
-        res.status(StatusCodes.OK).json({ data: stealthAddr, msg: "stealth address created" })
+    if(stealthData) {
+        res.status(StatusCodes.OK).json({ data: stealthData, msg: "stealth address created" })
         return;
     } else {
         res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ data: null, msg: "stealth address creation failed" })
         return;
     }
+}
+
+async function checkingStealthAddress(req: Request, res: Response) {
+    const { stealthAddr, ephemPubKey, viewPrivKey, spendPubKey, viewTag } = req.body;
+
+    const result = stealthAddressUtils.checkStealthAddress(
+        stealthAddr,
+        ephemPubKey,
+        viewPrivKey,
+        spendPubKey,
+        viewTag
+    );
+
+    res.status(StatusCodes.OK).json({ data: result, msg: "check completed" })
+    return
 }
 
 /**
@@ -217,6 +232,7 @@ async function checkingUsername(req: Request, res: Response, next: NextFunction)
 
 export { 
     newStealthAddress,
+    checkingStealthAddress,
     setupUsername, 
     setupPin, updateUsername, 
     getUser, deleteUser, checkingPin, checkingUsername, deleteUserFromRedis,
